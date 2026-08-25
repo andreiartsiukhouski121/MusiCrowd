@@ -1,0 +1,108 @@
+{
+  "_meta": {
+    "models": {
+      "Venue": "The instance a visitor is joining, shown for branding on the join/blocked/rejoin screens.",
+      "Session": "The visitor's anonymous session at this venue, created after a successful geofence check. Expires after 4 hours.",
+      "Geofence": "The result of checking the visitor's location against the venue's configured radius.",
+      "Track": "The song currently playing at the venue, with the metadata shown on the voting screen.",
+      "VoteTally": "The live like/dislike counts for the currently playing track."
+    },
+    "relationships": [
+      "Session belongs to Venue",
+      "Session has one current Track (via the venue's live playlist)",
+      "Track has one VoteTally, aggregated from all sessions' votes on it"
+    ]
+  },
+  "venue": {
+    "id": "inst-pulse-downtown",
+    "name": "Pulse Fitness — Downtown",
+    "city": "Austin, TX"
+  },
+  "session": {
+    "id": "sess-8f2a1c",
+    "status": "active",
+    "joinedAt": "2026-08-11T10:02:00Z",
+    "expiresAt": "2026-08-11T14:02:00Z",
+    "priorTracksThisSession": []
+  },
+  "geofence": {
+    "insideRadius": true,
+    "radiusMeters": 100
+  },
+  "currentTrack": {
+    "id": "trk-101",
+    "title": "Golden Hour",
+    "artist": "Solstice Parade",
+    "albumArtUrl": "/album-art/golden-hour.jpg",
+    "genre": "Pop",
+    "bpm": 118,
+    "energyScore": 72
+  },
+  "voteTally": {
+    "likes": 412,
+    "dislikes": 18
+  },
+  "myVote": null,
+  "sampleTracks": [
+    {
+      "id": "trk-101",
+      "title": "Golden Hour",
+      "artist": "Solstice Parade",
+      "albumArtUrl": "/album-art/golden-hour.jpg",
+      "genre": "Pop",
+      "bpm": 118,
+      "energyScore": 72,
+      "voteTally": { "likes": 412, "dislikes": 18 }
+    },
+    {
+      "id": "trk-102",
+      "title": "Neon Drift",
+      "artist": "Kilowatt Youth",
+      "albumArtUrl": "/album-art/neon-drift.jpg",
+      "genre": "House",
+      "bpm": 124,
+      "energyScore": 80,
+      "voteTally": { "likes": 371, "dislikes": 29 }
+    },
+    {
+      "id": "trk-103",
+      "title": "Overdrive",
+      "artist": "Faultline",
+      "albumArtUrl": "/album-art/overdrive.jpg",
+      "genre": "Hip-Hop",
+      "bpm": 96,
+      "energyScore": 65,
+      "voteTally": { "likes": 0, "dislikes": 0 }
+    },
+    {
+      "id": "trk-104",
+      "title": "The Sound of a Thousand Sunsets (Extended Midnight Rework)",
+      "artist": "An Orchestra of Strangers featuring Halo Static",
+      "albumArtUrl": "/album-art/thousand-sunsets.jpg",
+      "genre": "Indie",
+      "bpm": 102,
+      "energyScore": 58,
+      "voteTally": { "likes": 64, "dislikes": 52 }
+    },
+    {
+      "id": "trk-105",
+      "title": "Runway Lights",
+      "artist": "Solstice Parade",
+      "albumArtUrl": "/album-art/runway-lights.jpg",
+      "genre": "Top 40",
+      "bpm": 122,
+      "energyScore": 77,
+      "voteTally": { "likes": 318, "dislikes": 33 }
+    },
+    {
+      "id": "trk-106",
+      "title": "Concrete Bloom",
+      "artist": "Halo Static",
+      "albumArtUrl": "/album-art/concrete-bloom.jpg",
+      "genre": "House",
+      "bpm": 126,
+      "energyScore": 84,
+      "voteTally": { "likes": 389, "dislikes": 24 }
+    }
+  ]
+}

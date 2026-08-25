@@ -24,7 +24,7 @@ export function ExportPage() {
   const hasRoadmap = !!productData.roadmap
   const hasDataShape = !!productData.dataShape
   const hasDesignSystem = !!productData.designSystem
-  const hasShell = !!productData.shell
+  const hasShell = productData.shells.length > 0
   const hasSections = sectionStats.sectionsWithScreenDesigns > 0
 
   const requiredComplete = hasOverview && hasRoadmap && hasSections

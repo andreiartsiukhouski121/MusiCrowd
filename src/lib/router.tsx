@@ -38,11 +38,11 @@ export const router = createBrowserRouter([
     element: <ScreenDesignFullscreen />,
   },
   {
-    path: '/shell/design',
+    path: '/shell/:shellId/design',
     element: <ShellDesignPage />,
   },
   {
-    path: '/shell/design/fullscreen',
+    path: '/shell/:shellId/design/fullscreen',
     element: <ShellDesignFullscreen />,
   },
   {

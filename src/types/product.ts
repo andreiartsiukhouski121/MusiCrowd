@@ -80,6 +80,8 @@ export interface ShellSpec {
 }
 
 export interface ShellInfo {
+  id: string // slug, e.g. "client-panel" — folder name under product/shell/ and src/shell/
+  name: string // display name, e.g. "Client Panel"
   spec: ShellSpec | null
   hasComponents: boolean
 }
@@ -93,5 +95,5 @@ export interface ProductData {
   roadmap: ProductRoadmap | null
   dataShape: DataShape | null
   designSystem: DesignSystem | null
-  shell: ShellInfo | null
+  shells: ShellInfo[]
 }

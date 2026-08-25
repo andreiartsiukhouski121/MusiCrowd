@@ -1,15 +1,16 @@
 import { Suspense, useMemo, useState, useRef, useCallback, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, PanelLeft, Maximize2, GripVertical, Smartphone, Tablet, Monitor } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ThemeToggle } from '@/components/ThemeToggle'
-import { loadShellPreview } from '@/lib/shell-loader'
+import { loadShellPreview, shellIdToName } from '@/lib/shell-loader'
 import React from 'react'
 
 const MIN_WIDTH = 320
 const DEFAULT_WIDTH_PERCENT = 100
 
 export function ShellDesignPage() {
+  const { shellId } = useParams<{ shellId: string }>()
   const navigate = useNavigate()
   const [widthPercent, setWidthPercent] = useState(DEFAULT_WIDTH_PERCENT)
   const containerRef = useRef<HTMLDivElement>(null)
@@ -74,7 +75,7 @@ export function ShellDesignPage() {
           <div className="flex items-center gap-2">
             <PanelLeft className="w-4 h-4 text-stone-400" strokeWidth={1.5} />
             <span className="text-sm font-medium text-stone-700 dark:text-stone-300">
-              Shell Design
+              Shell Design{shellId ? `: ${shellIdToName(shellId)}` : ''}
             </span>
           </div>
 
@@ -121,7 +122,7 @@ export function ShellDesignPage() {
             </span>
             <ThemeToggle />
             <a
-              href="/shell/design/fullscreen"
+              href={`/shell/${shellId}/design/fullscreen`}
               target="_blank"
               rel="noopener noreferrer"
               className="flex items-center gap-1.5 text-xs text-stone-500 dark:text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 transition-colors"
@@ -154,7 +155,7 @@ export function ShellDesignPage() {
           style={{ width: previewWidth, minWidth: MIN_WIDTH, maxWidth: '100%' }}
         >
           <iframe
-            src="/shell/design/fullscreen"
+            src={`/shell/${shellId}/design/fullscreen`}
             className="w-full h-full border-0"
             title="Shell Preview"
           />
@@ -179,7 +180,8 @@ export function ShellDesignPage() {
  * Syncs theme with parent window via localStorage
  */
 export function ShellDesignFullscreen() {
-  const shellPreviewLoader = loadShellPreview()
+  const { shellId } = useParams<{ shellId: string }>()
+  const shellPreviewLoader = useMemo(() => (shellId ? loadShellPreview(shellId) : null), [shellId])
 
   const ShellPreviewComponent = useMemo(() => {
     if (!shellPreviewLoader) return null

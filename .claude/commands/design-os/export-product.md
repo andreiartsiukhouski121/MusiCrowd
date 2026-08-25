@@ -15,7 +15,7 @@ Verify the minimum requirements exist:
 - `/product/data-shape/data-shape.md` — Product entities
 - `/product/design-system/colors.json` — Color tokens
 - `/product/design-system/typography.json` — Typography tokens
-- `src/shell/components/AppShell.tsx` — Application shell
+- At least one `src/shell/[shell-id]/components/AppShell.tsx` — Application shell(s). A product may have several distinct shells (e.g. `client-panel`, `platform-admin`) for different audiences — check `product/shell/*/spec.md` for the full list.
 
 If required files are missing:
 
@@ -33,7 +33,7 @@ If recommended files are missing, show warnings but continue:
 "Note: Some recommended items are missing:
 - [ ] Product entities — Run `/data-shape` for consistent entity naming
 - [ ] Design tokens — Run `/design-tokens` for consistent styling
-- [ ] Application shell — Run `/design-shell` for navigation structure
+- [ ] Application shell(s) — Run `/design-shell` for navigation structure
 
 You can proceed without these, but they help ensure a complete handoff."
 
@@ -46,9 +46,9 @@ Read all relevant files:
 3. `/product/data-shape/data-shape.md` (if exists)
 4. `/product/design-system/colors.json` (if exists)
 5. `/product/design-system/typography.json` (if exists)
-6. `/product/shell/spec.md` (if exists)
+6. For each shell folder under `/product/shell/*/`: `spec.md` — note each shell's id (folder name) and which sections use it (from each section's `shell:` config field)
 7. For each section: `spec.md`, `data.json`, `types.ts`
-8. List screen design components in `src/sections/` and `src/shell/`
+8. List screen design components in `src/sections/` and, for each shell, `src/shell/[shell-id]/`
 
 ## Step 3: Create Export Directory Structure
 
@@ -66,9 +66,10 @@ product-plan/
 ├── instructions/                # Implementation instructions
 │   ├── one-shot-instructions.md # All milestones combined
 │   └── incremental/             # For milestone-by-milestone implementation
-│       ├── 01-shell.md
-│       ├── 02-[first-section].md
-│       ├── 03-[second-section].md
+│       ├── 01-shell-[first-shell-id].md
+│       ├── 02-shell-[second-shell-id].md   (one per shell, if there are several)
+│       ├── 03-[first-section].md
+│       ├── 04-[second-section].md
 │       └── ...
 │
 ├── design-system/               # Design tokens
@@ -80,14 +81,15 @@ product-plan/
 │   ├── README.md
 │   └── overview.ts
 │
-├── shell/                       # Shell components
-│   ├── README.md
-│   ├── components/
-│   │   ├── AppShell.tsx
-│   │   ├── MainNav.tsx
-│   │   ├── UserMenu.tsx
-│   │   └── index.ts
-│   └── screenshot.png (if exists)
+├── shell/                       # One subfolder per shell
+│   └── [shell-id]/
+│       ├── README.md
+│       ├── components/
+│       │   ├── AppShell.tsx
+│       │   ├── MainNav.tsx
+│       │   ├── UserMenu.tsx
+│       │   └── index.ts
+│       └── screenshot.png (if exists)
 │
 └── sections/                    # Section components
     └── [section-id]/
@@ -100,6 +102,8 @@ product-plan/
         ├── sample-data.json
         └── screenshot.png (if exists)
 ```
+
+If the product has only one shell, `shell/[shell-id]/` still uses that shell's id as the folder name (e.g. `shell/client-panel/`) for consistency — don't collapse it back to a flat `shell/`.
 
 ## Step 4: Generate product-overview.md
 
@@ -141,10 +145,13 @@ Create `product-plan/product-overview.md`:
 
 Build this product in milestones:
 
-1. **Shell** — Set up design tokens and application shell
-2. **[Section 1]** — [Brief description]
-3. **[Section 2]** — [Brief description]
+1. **Design Tokens & [First Shell Name] Shell** — Set up design tokens and the [first shell name] application shell
+2. **[Second Shell Name] Shell** — Set up the [second shell name] application shell (only if there's more than one shell)
+3. **[Section 1]** — [Brief description] (renders inside the [shell name] shell, or standalone)
+4. **[Section 2]** — [Brief description]
 ...
+
+[If there's only one shell, there's a single Shell milestone; if there are several, one milestone per shell, each after the previous.]
 
 Each milestone has a dedicated instruction document in `product-plan/instructions/`.
 ```
@@ -176,25 +183,29 @@ The components are props-based — they accept data and fire callbacks. How you 
 ---
 ```
 
-### 01-shell.md
+### 01-shell-[shell-id].md (one per shell)
 
-Place in `product-plan/instructions/incremental/01-shell.md`:
+Generate one shell milestone per entry in `product/shell/*/spec.md`, numbered sequentially starting at 01 (`01-shell-[first-shell-id].md`, `02-shell-[second-shell-id].md`, ...). Section milestones then continue numbering after the last shell milestone. If there's only one shell, there's just `01-shell-[shell-id].md`.
+
+Place the first one in `product-plan/instructions/incremental/01-shell-[shell-id].md`:
 
 ```markdown
-# Milestone 1: Shell
+# Milestone 1: [Shell Name] Shell
 
 > **Provide alongside:** `product-overview.md`
-> **Prerequisites:** None
+> **Prerequisites:** [None, if this is the first shell milestone; otherwise "Milestone N ([Previous Shell Name] Shell) complete" — shells don't depend on each other functionally, but implementing them in sequence keeps the handoff simple]
 
 [Include the preamble above]
 
 ## Goal
 
-Set up the design tokens and application shell — the persistent chrome that wraps all sections.
+Set up the [design tokens, if this is the first shell milestone —] and the **[Shell Name]** application shell — the persistent chrome that wraps [the sections listed in its spec, e.g. "the venue-owner-facing sections" / "the super-admin sections"].
 
 ## What to Implement
 
 ### 1. Design Tokens
+
+[Only in the FIRST shell milestone — design tokens are shared across all shells, don't repeat this step for subsequent shells.]
 
 [If design tokens exist:]
 Configure your styling system with these tokens:
@@ -206,11 +217,9 @@ Configure your styling system with these tokens:
 [If not:]
 Define your own design tokens based on your brand guidelines.
 
-### 2. Application Shell
+### 2. [Shell Name] Application Shell
 
-[If shell exists:]
-
-Copy the shell components from `product-plan/shell/components/` to your project:
+Copy the shell components from `product-plan/shell/[shell-id]/components/` to your project:
 
 - `AppShell.tsx` — Main layout wrapper
 - `MainNav.tsx` — Navigation component
@@ -220,7 +229,7 @@ Copy the shell components from `product-plan/shell/components/` to your project:
 
 Connect navigation to your routing:
 
-[List nav items from shell spec]
+[List nav items from this shell's spec]
 
 **User Menu:**
 
@@ -229,38 +238,35 @@ The user menu expects:
 - Avatar URL (optional)
 - Logout callback
 
-[If shell doesn't exist:]
-
-Design and implement your own application shell with:
-- Navigation for all sections
-- User menu
-- Responsive layout
+**Which sections use this shell:** [List the sections whose spec.md `shell:` field points to this shell id]
 
 ## Files to Reference
 
 - `product-plan/design-system/` — Design tokens
-- `product-plan/shell/README.md` — Shell design intent
-- `product-plan/shell/components/` — Shell React components
-- `product-plan/shell/screenshot.png` — Shell visual reference
+- `product-plan/shell/[shell-id]/README.md` — Shell design intent
+- `product-plan/shell/[shell-id]/components/` — Shell React components
+- `product-plan/shell/[shell-id]/screenshot.png` — Shell visual reference
 
 ## Done When
 
-- [ ] Design tokens are configured
+- [ ] Design tokens are configured (first shell milestone only)
 - [ ] Shell renders with navigation
 - [ ] Navigation links to correct routes
 - [ ] User menu shows user info
 - [ ] Responsive on mobile
 ```
 
+If a section's spec.md has no `shell:` field (standalone), skip the shell milestone entirely for that section and note in its own milestone that it renders without any shell wrapper — implement it as its own top-level route/page.
+
 ### [NN]-[section-id].md (for each section)
 
-Place in `product-plan/instructions/incremental/[NN]-[section-id].md` (starting at 02 for the first section):
+Place in `product-plan/instructions/incremental/[NN]-[section-id].md` (numbering continues immediately after the last shell milestone — e.g. if there are 2 shells, sections start at 03):
 
 ```markdown
 # Milestone [N]: [Section Title]
 
 > **Provide alongside:** `product-overview.md`
-> **Prerequisites:** Milestone 1 (Shell) complete, plus any prior section milestones
+> **Prerequisites:** Milestone [N] ([Shell Name] Shell) complete — the shell this section renders inside (omit if this section is standalone/no shell) — plus any prior section milestones
 
 [Include the preamble above]
 
@@ -410,19 +416,25 @@ Each section includes a `tests.md` file with UI behavior test specs. These are *
 
 ---
 
-# Milestone 1: Shell
+# Milestone 1: [First Shell Name] Shell
 
-[Include 01-shell.md content WITHOUT the preamble — it's already at the top. This includes design tokens AND application shell.]
-
----
-
-# Milestone 2: [First Section Name]
-
-[Include first section handoff content WITHOUT the preamble]
+[Include 01-shell-[shell-id].md content WITHOUT the preamble — it's already at the top. This includes design tokens AND that shell.]
 
 ---
 
-# Milestone 3: [Second Section Name]
+# Milestone 2: [Second Shell Name] Shell
+
+[Include the next shell milestone content WITHOUT the preamble. Repeat for every shell — one milestone per entry in product/shell/*/spec.md.]
+
+---
+
+# Milestone [N+1]: [First Section Name]
+
+[Include first section handoff content WITHOUT the preamble. Section numbering continues right after the last shell milestone.]
+
+---
+
+# Milestone [N+2]: [Second Section Name]
 
 [Include second section handoff content WITHOUT the preamble]
 
@@ -433,7 +445,7 @@ Each section includes a `tests.md` file with UI behavior test specs. These are *
 
 ### Shell Components
 
-Copy from `src/shell/components/` to `product-plan/shell/components/`:
+For each shell, copy from `src/shell/[shell-id]/components/` to `product-plan/shell/[shell-id]/components/`:
 
 - Transform import paths from `@/...` to relative paths
 - Remove any Design OS-specific imports
@@ -821,7 +833,7 @@ Please carefully read and analyze the following files:
 After reading these, also review:
 - **@product-plan/design-system/** — Color and typography tokens
 - **@product-plan/data-shapes/** — UI data contracts (the shapes of data the components expect)
-- **@product-plan/shell/** — Application shell components
+- **@product-plan/shell/** — Application shell components (one subfolder per shell, e.g. `client-panel/`, `platform-admin/`)
 - **@product-plan/sections/** — All section components, types, sample data, and test specs
 
 ## Before You Begin
@@ -907,7 +919,7 @@ This folder contains everything needed to implement [Product Name].
 **Design Assets:**
 - `design-system/` — Colors, fonts, design tokens
 - `data-shapes/` — UI data contracts (the shapes of data components expect)
-- `shell/` — Application shell components
+- `shell/` — Application shell components, one subfolder per shell
 - `sections/` — All section components, types, sample data, and test specs
 
 ## How to Use This
@@ -917,7 +929,7 @@ This folder contains everything needed to implement [Product Name].
 Build your app milestone by milestone for better control:
 
 1. Copy the `product-plan/` folder to your codebase
-2. Start with Shell (`instructions/incremental/01-shell.md`) — includes design tokens and application shell
+2. Start with the shell milestone(s) (`instructions/incremental/01-shell-[shell-id].md`, and any additional `NN-shell-[shell-id].md` if there's more than one shell) — the first one includes design tokens
 3. For each section:
    - Open `prompts/section-prompt.md`
    - Fill in the section variables at the top (SECTION_NAME, SECTION_ID, NN)
@@ -963,7 +975,7 @@ The test specs are **framework-agnostic** — they describe WHAT to test (user-f
 ## Step 14: Copy Screenshots
 
 Copy any `.png` files from:
-- `product/shell/` → `product-plan/shell/`
+- For each shell: `product/shell/[shell-id]/` → `product-plan/shell/[shell-id]/`
 - `product/sections/[section-id]/` → `product-plan/sections/[section-id]/`
 
 ## Step 15: Create Zip File
@@ -995,12 +1007,12 @@ Let the user know:
 **Instructions:**
 - `product-overview.md` — Product summary (always provide with instructions)
 - `instructions/one-shot-instructions.md` — All milestones combined
-- `instructions/incremental/` — [N] milestone instructions (shell, then sections)
+- `instructions/incremental/` — [N] milestone instructions ([M] shell milestone(s), then sections)
 
 **Design Assets:**
 - `design-system/` — Colors, fonts, tokens
 - `data-shapes/` — UI data contracts and combined type reference
-- `shell/` — Application shell components
+- `shell/` — Application shell components ([M] shell(s): [list shell names])
 - `sections/` — [N] section component packages with test specs
 
 **Download:**

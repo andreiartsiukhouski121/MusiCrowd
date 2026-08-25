@@ -5,7 +5,7 @@
 import type { ProductOverview, ProductRoadmap, Problem, Section, ProductData } from '@/types/product'
 import { loadDataShape, hasDataShape } from './data-shape-loader'
 import { loadDesignSystem, hasDesignSystem } from './design-system-loader'
-import { loadShellInfo, hasShell } from './shell-loader'
+import { loadAllShellInfo, hasShell } from './shell-loader'
 
 // Load markdown files from /product/ directory at build time
 const productFiles = import.meta.glob('/product/*.md', {
@@ -172,7 +172,7 @@ export function loadProductData(): ProductData {
     roadmap: roadmapContent ? parseProductRoadmap(roadmapContent) : null,
     dataShape: loadDataShape(),
     designSystem: loadDesignSystem(),
-    shell: loadShellInfo(),
+    shells: loadAllShellInfo(),
   }
 }
 

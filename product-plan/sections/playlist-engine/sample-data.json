@@ -1,0 +1,186 @@
+{
+  "_meta": {
+    "models": {
+      "EngineInstance": "A venue instance as seen by the Playlist Engine monitor: its live engine status, current queue size, and streaming catalog sync health. Mirrors the same instances shown in Client Panel and Platform Admin, but from the engine's point of view.",
+      "CatalogSync": "The state of pulling tracks from an instance's connected streaming catalog (Spotify/YouTube Music) into the engine — status, last sync time, track count, and any error.",
+      "QueuedTrack": "A track in an instance's live, engine-ordered queue, along with the computed score and the weighted components (live votes, rolling 3-month history, rule fit) behind that score."
+    },
+    "relationships": [
+      "EngineInstance has one CatalogSync",
+      "EngineInstance has many QueuedTrack (its current queue)",
+      "QueuedTrack has one score breakdown (voteScore, historyScore, ruleFitScore)"
+    ]
+  },
+  "instances": [
+    {
+      "id": "inst-pulse-downtown",
+      "name": "Pulse Fitness — Downtown",
+      "clientName": "Pulse Fitness Group",
+      "city": "Austin, TX",
+      "engineStatus": "active",
+      "queueSize": 8,
+      "catalogSync": {
+        "provider": "spotify",
+        "status": "synced",
+        "lastSyncedAt": "2026-08-13T11:42:00Z",
+        "trackCount": 460,
+        "errorMessage": null
+      }
+    },
+    {
+      "id": "inst-pulse-uptown",
+      "name": "Pulse Fitness — Uptown",
+      "clientName": "Pulse Fitness Group",
+      "city": "Austin, TX",
+      "engineStatus": "active",
+      "queueSize": 6,
+      "catalogSync": {
+        "provider": "spotify",
+        "status": "syncing",
+        "lastSyncedAt": "2026-08-13T09:05:00Z",
+        "trackCount": 288,
+        "errorMessage": null
+      }
+    },
+    {
+      "id": "inst-pulse-eastside",
+      "name": "Pulse Fitness — Eastside",
+      "clientName": "Pulse Fitness Group",
+      "city": "Austin, TX",
+      "engineStatus": "offline",
+      "queueSize": 0,
+      "catalogSync": {
+        "provider": "spotify",
+        "status": "synced",
+        "lastSyncedAt": "2026-08-07T08:00:00Z",
+        "trackCount": 460,
+        "errorMessage": null
+      }
+    },
+    {
+      "id": "inst-anchor-main",
+      "name": "Anchor Cafe — Main St",
+      "clientName": "Anchor Cafe Co.",
+      "city": "Portland, OR",
+      "engineStatus": "active",
+      "queueSize": 7,
+      "catalogSync": {
+        "provider": "youtube_music",
+        "status": "error",
+        "lastSyncedAt": "2026-08-12T22:14:00Z",
+        "trackCount": 96,
+        "errorMessage": "YouTube Music token expired — reconnect the account in Client Panel Settings to resume syncing."
+      }
+    },
+    {
+      "id": "inst-ironclad-central",
+      "name": "Ironclad Gyms — Central",
+      "clientName": "Ironclad Gyms",
+      "city": "Denver, CO",
+      "engineStatus": "idle",
+      "queueSize": 5,
+      "catalogSync": {
+        "provider": "spotify",
+        "status": "synced",
+        "lastSyncedAt": "2026-08-13T06:30:00Z",
+        "trackCount": 512,
+        "errorMessage": null
+      }
+    },
+    {
+      "id": "inst-velvet-main",
+      "name": "Velvet Lounge",
+      "clientName": "Velvet Lounge",
+      "city": "New Orleans, LA",
+      "engineStatus": "active",
+      "queueSize": 9,
+      "catalogSync": {
+        "provider": "spotify",
+        "status": "synced",
+        "lastSyncedAt": "2026-08-13T10:58:00Z",
+        "trackCount": 610,
+        "errorMessage": null
+      }
+    },
+    {
+      "id": "inst-summit-riverside",
+      "name": "Summit Wellness — Riverside",
+      "clientName": "Summit Wellness Chain",
+      "city": "Chicago, IL",
+      "engineStatus": "active",
+      "queueSize": 0,
+      "catalogSync": {
+        "provider": "spotify",
+        "status": "synced",
+        "lastSyncedAt": "2026-08-13T11:50:00Z",
+        "trackCount": 375,
+        "errorMessage": null
+      }
+    },
+    {
+      "id": "inst-brew-flagship",
+      "name": "Brew & Barbell — Flagship",
+      "clientName": "Brew & Barbell",
+      "city": "Nashville, TN",
+      "engineStatus": "offline",
+      "queueSize": 0,
+      "catalogSync": {
+        "provider": "spotify",
+        "status": "error",
+        "lastSyncedAt": "2026-06-05T09:00:00Z",
+        "trackCount": 0,
+        "errorMessage": "Account suspended — catalog sync paused until the client's payment issue is resolved."
+      }
+    }
+  ],
+  "queuesByInstance": {
+    "inst-pulse-downtown": [
+      { "id": "trk-101", "title": "Golden Hour", "artist": "Solstice Parade", "position": 0, "isCurrent": true, "score": 91, "scoreBreakdown": { "voteScore": 94, "historyScore": 88, "ruleFitScore": 92 } },
+      { "id": "trk-102", "title": "Neon Drift", "artist": "Kilowatt Youth", "position": 1, "isCurrent": false, "score": 87, "scoreBreakdown": { "voteScore": 90, "historyScore": 82, "ruleFitScore": 89 } },
+      { "id": "trk-106", "title": "Concrete Bloom", "artist": "Halo Static", "position": 2, "isCurrent": false, "score": 84, "scoreBreakdown": { "voteScore": 85, "historyScore": 83, "ruleFitScore": 84 } },
+      { "id": "trk-109", "title": "Skyline Pulse", "artist": "Faultline", "position": 3, "isCurrent": false, "score": 79, "scoreBreakdown": { "voteScore": 76, "historyScore": 81, "ruleFitScore": 80 } },
+      { "id": "trk-105", "title": "Runway Lights", "artist": "Solstice Parade", "position": 4, "isCurrent": false, "score": 74, "scoreBreakdown": { "voteScore": 71, "historyScore": 78, "ruleFitScore": 73 } },
+      { "id": "trk-103", "title": "Overdrive", "artist": "Faultline", "position": 5, "isCurrent": false, "score": 68, "scoreBreakdown": { "voteScore": 63, "historyScore": 70, "ruleFitScore": 71 } },
+      { "id": "trk-107", "title": "Fast Forward", "artist": "Kilowatt Youth", "position": 6, "isCurrent": false, "score": 62, "scoreBreakdown": { "voteScore": 58, "historyScore": 65, "ruleFitScore": 63 } },
+      { "id": "trk-104", "title": "Late Checkout", "artist": "Marina Low", "position": 7, "isCurrent": false, "score": 55, "scoreBreakdown": { "voteScore": 49, "historyScore": 60, "ruleFitScore": 56 } }
+    ],
+    "inst-pulse-uptown": [
+      { "id": "trk-201", "title": "Afterglow", "artist": "Marina Low", "position": 0, "isCurrent": true, "score": 88, "scoreBreakdown": { "voteScore": 92, "historyScore": 84, "ruleFitScore": 88 } },
+      { "id": "trk-202", "title": "Static Bloom", "artist": "Halo Static", "position": 1, "isCurrent": false, "score": 80, "scoreBreakdown": { "voteScore": 79, "historyScore": 82, "ruleFitScore": 79 } },
+      { "id": "trk-203", "title": "Low Tide", "artist": "Coral Static", "position": 2, "isCurrent": false, "score": 73, "scoreBreakdown": { "voteScore": 70, "historyScore": 75, "ruleFitScore": 74 } },
+      { "id": "trk-204", "title": "Wire & Bone", "artist": "Faultline", "position": 3, "isCurrent": false, "score": 66, "scoreBreakdown": { "voteScore": 61, "historyScore": 69, "ruleFitScore": 68 } },
+      { "id": "trk-205", "title": "Paper Planes", "artist": "Kilowatt Youth", "position": 4, "isCurrent": false, "score": 59, "scoreBreakdown": { "voteScore": 54, "historyScore": 62, "ruleFitScore": 61 } },
+      { "id": "trk-206", "title": "Slow Fade", "artist": "Marina Low", "position": 5, "isCurrent": false, "score": 51, "scoreBreakdown": { "voteScore": 44, "historyScore": 56, "ruleFitScore": 53 } }
+    ],
+    "inst-pulse-eastside": [],
+    "inst-anchor-main": [
+      { "id": "trk-301", "title": "Bitter Grounds", "artist": "Porchlight", "position": 0, "isCurrent": true, "score": 82, "scoreBreakdown": { "voteScore": 85, "historyScore": 80, "ruleFitScore": 81 } },
+      { "id": "trk-302", "title": "Rainy Window", "artist": "Coral Static", "position": 1, "isCurrent": false, "score": 76, "scoreBreakdown": { "voteScore": 74, "historyScore": 77, "ruleFitScore": 77 } },
+      { "id": "trk-303", "title": "Espresso Line", "artist": "Porchlight", "position": 2, "isCurrent": false, "score": 69, "scoreBreakdown": { "voteScore": 65, "historyScore": 71, "ruleFitScore": 71 } },
+      { "id": "trk-304", "title": "Corner Table", "artist": "Marina Low", "position": 3, "isCurrent": false, "score": 61, "scoreBreakdown": { "voteScore": 55, "historyScore": 64, "ruleFitScore": 64 } },
+      { "id": "trk-305", "title": "Warm Mugs", "artist": "Halo Static", "position": 4, "isCurrent": false, "score": 54, "scoreBreakdown": { "voteScore": 47, "historyScore": 58, "ruleFitScore": 57 } },
+      { "id": "trk-306", "title": "Second Pour", "artist": "Coral Static", "position": 5, "isCurrent": false, "score": 47, "scoreBreakdown": { "voteScore": 39, "historyScore": 51, "ruleFitScore": 51 } },
+      { "id": "trk-307", "title": "Grinder Song", "artist": "Porchlight", "position": 6, "isCurrent": false, "score": 40, "scoreBreakdown": { "voteScore": 31, "historyScore": 45, "ruleFitScore": 44 } }
+    ],
+    "inst-ironclad-central": [
+      { "id": "trk-401", "title": "Iron Will", "artist": "Bassline Ritual", "position": 0, "isCurrent": true, "score": 95, "scoreBreakdown": { "voteScore": 97, "historyScore": 93, "ruleFitScore": 95 } },
+      { "id": "trk-402", "title": "Heavy Set", "artist": "Kilowatt Youth", "position": 1, "isCurrent": false, "score": 90, "scoreBreakdown": { "voteScore": 92, "historyScore": 87, "ruleFitScore": 91 } },
+      { "id": "trk-403", "title": "Last Rep", "artist": "Faultline", "position": 2, "isCurrent": false, "score": 85, "scoreBreakdown": { "voteScore": 83, "historyScore": 86, "ruleFitScore": 86 } },
+      { "id": "trk-404", "title": "Chalk Dust", "artist": "Halo Static", "position": 3, "isCurrent": false, "score": 78, "scoreBreakdown": { "voteScore": 74, "historyScore": 80, "ruleFitScore": 80 } },
+      { "id": "trk-405", "title": "Cold Plate", "artist": "Bassline Ritual", "position": 4, "isCurrent": false, "score": 70, "scoreBreakdown": { "voteScore": 64, "historyScore": 74, "ruleFitScore": 72 } }
+    ],
+    "inst-velvet-main": [
+      { "id": "trk-501", "title": "Velvet Rope", "artist": "Marina Low", "position": 0, "isCurrent": true, "score": 89, "scoreBreakdown": { "voteScore": 91, "historyScore": 86, "ruleFitScore": 90 } },
+      { "id": "trk-502", "title": "Low Light", "artist": "Coral Static", "position": 1, "isCurrent": false, "score": 83, "scoreBreakdown": { "voteScore": 81, "historyScore": 84, "ruleFitScore": 84 } },
+      { "id": "trk-503", "title": "Second Round", "artist": "Solstice Parade", "position": 2, "isCurrent": false, "score": 77, "scoreBreakdown": { "voteScore": 73, "historyScore": 79, "ruleFitScore": 79 } },
+      { "id": "trk-504", "title": "Smoke Signal", "artist": "Halo Static", "position": 3, "isCurrent": false, "score": 71, "scoreBreakdown": { "voteScore": 66, "historyScore": 74, "ruleFitScore": 73 } },
+      { "id": "trk-505", "title": "After Hours", "artist": "Faultline", "position": 4, "isCurrent": false, "score": 64, "scoreBreakdown": { "voteScore": 58, "historyScore": 68, "ruleFitScore": 66 } },
+      { "id": "trk-506", "title": "Back Booth", "artist": "Marina Low", "position": 5, "isCurrent": false, "score": 57, "scoreBreakdown": { "voteScore": 50, "historyScore": 61, "ruleFitScore": 60 } },
+      { "id": "trk-507", "title": "House Pour", "artist": "Coral Static", "position": 6, "isCurrent": false, "score": 50, "scoreBreakdown": { "voteScore": 42, "historyScore": 55, "ruleFitScore": 53 } },
+      { "id": "trk-508", "title": "Last Call", "artist": "Kilowatt Youth", "position": 7, "isCurrent": false, "score": 43, "scoreBreakdown": { "voteScore": 34, "historyScore": 48, "ruleFitScore": 47 } },
+      { "id": "trk-509", "title": "Nightcap", "artist": "Halo Static", "position": 8, "isCurrent": false, "score": 36, "scoreBreakdown": { "voteScore": 26, "historyScore": 41, "ruleFitScore": 41 } }
+    ],
+    "inst-summit-riverside": [],
+    "inst-brew-flagship": []
+  }
+}

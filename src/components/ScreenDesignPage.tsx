@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom'
 import { ArrowLeft, Maximize2, GripVertical, Layout, Smartphone, Tablet, Monitor } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ThemeToggle } from '@/components/ThemeToggle'
-import { loadScreenDesignComponent, sectionUsesShell } from '@/lib/section-loader'
+import { loadScreenDesignComponent, sectionShellId } from '@/lib/section-loader'
 import { loadAppShell, hasShellComponents, loadShellInfo } from '@/lib/shell-loader'
 import { loadProductData } from '@/lib/product-loader'
 import React from 'react'
@@ -216,20 +216,21 @@ export function ScreenDesignFullscreen() {
     })
   }, [sectionId, screenDesignName])
 
-  // Load AppShell component if it exists AND this section uses the shell
+  // Load AppShell component for the shell this section is configured to use (if any)
   const AppShellComponent = useMemo(() => {
-    // Check if this section should use the shell (based on spec.md config)
-    if (sectionId && !sectionUsesShell(sectionId)) {
-      console.log('[ScreenDesignFullscreen] Section configured to not use shell')
+    // Determine which shell (if any) this section should render inside
+    const shellId = sectionId ? sectionShellId(sectionId) : null
+    if (!shellId) {
+      console.log('[ScreenDesignFullscreen] Section configured to render standalone (no shell)')
       return null
     }
 
-    // Check if shell components exist
-    const shellExists = hasShellComponents()
-    console.log('[ScreenDesignFullscreen] Shell exists:', shellExists)
+    // Check if that shell's components exist
+    const shellExists = hasShellComponents(shellId)
+    console.log('[ScreenDesignFullscreen] Shell exists:', shellId, shellExists)
     if (!shellExists) return null
 
-    const loader = loadAppShell()
+    const loader = loadAppShell(shellId)
     console.log('[ScreenDesignFullscreen] AppShell loader:', loader)
     if (!loader) {
       console.warn('[ScreenDesignFullscreen] hasShellComponents() returned true but loadAppShell() returned null')
@@ -250,7 +251,7 @@ export function ScreenDesignFullscreen() {
         // Create a wrapper that provides default props to the shell
         const ShellWrapper = ({ children }: { children?: React.ReactNode }) => {
           // Try to get navigation items from shell spec
-          const shellInfo = loadShellInfo()
+          const shellInfo = loadShellInfo(shellId)
           const specNavItems = shellInfo?.spec?.navigationItems || []
 
           // Parse navigation items from spec (format: "**Label** → Description")

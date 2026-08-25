@@ -1,0 +1,203 @@
+{
+  "_meta": {
+    "models": {
+      "Instance": "A specific venue's deployment of MusicCrawd (e.g. one gym location) that this client account owns. Carries its status, active session count, geofence radius, and shareable join link/QR.",
+      "Alert": "A notice surfaced on an instance's Dashboard — e.g. a geofence configuration issue or tracks being skipped for violating playback rules.",
+      "Track": "A song sourced from the connected streaming catalog, with genre/BPM/energy metadata used for filtering and recommendations.",
+      "QueueTrack": "A track's position in an instance's live, engine-ordered upcoming queue.",
+      "PlaybackRule": "The constraints a client sets for an instance's music selection: allowed genres, BPM/energy range, blacklist, and geofence radius.",
+      "BlacklistEntry": "A specific track or artist excluded from an instance's recommendations.",
+      "VotingStats": "Aggregated voting analytics for an instance over the rolling 3-month window: vote trend, top/bottom tracks, genre breakdown, and session volume.",
+      "StreamingConnection": "The client account's connected streaming provider (Spotify/YouTube Music) and which catalogs/playlists feed the recommendation engine.",
+      "BillingInfo": "The client account's subscription plan, payment method, and invoice history."
+    },
+    "relationships": [
+      "Instance has one PlaybackRule",
+      "PlaybackRule has many BlacklistEntry",
+      "Instance has many Alert",
+      "Instance has one current Track and many QueueTrack (its upcoming queue)",
+      "Instance has one VotingStats summary",
+      "ClientAccount has many Instance",
+      "ClientAccount has one StreamingConnection",
+      "ClientAccount has one BillingInfo"
+    ]
+  },
+  "account": {
+    "id": "client-pulse",
+    "name": "Pulse Fitness Group",
+    "contactEmail": "ops@pulsefitness.com"
+  },
+  "instances": [
+    {
+      "id": "inst-pulse-downtown",
+      "name": "Pulse Fitness — Downtown",
+      "city": "Austin, TX",
+      "status": "online",
+      "activeSessions": 34,
+      "currentTrackId": "trk-101",
+      "geofenceRadiusMeters": 100,
+      "shareableLink": "https://musiccrawd.app/j/pulse-downtown",
+      "qrCodeUrl": "/qr/pulse-downtown.png"
+    },
+    {
+      "id": "inst-pulse-uptown",
+      "name": "Pulse Fitness — Uptown",
+      "city": "Austin, TX",
+      "status": "online",
+      "activeSessions": 21,
+      "currentTrackId": "trk-201",
+      "geofenceRadiusMeters": 80,
+      "shareableLink": "https://musiccrawd.app/j/pulse-uptown",
+      "qrCodeUrl": "/qr/pulse-uptown.png"
+    },
+    {
+      "id": "inst-pulse-eastside",
+      "name": "Pulse Fitness — Eastside",
+      "city": "Austin, TX",
+      "status": "offline",
+      "activeSessions": 0,
+      "currentTrackId": null,
+      "geofenceRadiusMeters": 100,
+      "shareableLink": "https://musiccrawd.app/j/pulse-eastside",
+      "qrCodeUrl": "/qr/pulse-eastside.png"
+    }
+  ],
+  "selectedInstanceId": "inst-pulse-downtown",
+  "alertsByInstance": {
+    "inst-pulse-downtown": [
+      {
+        "id": "alert-1",
+        "severity": "warning",
+        "message": "The 100m geofence radius appears to overlap the shared parking lot with the coffee shop next door — a few sessions have joined from cars idling outside rather than inside the gym. Consider narrowing the radius to 60–70m if this keeps happening.",
+        "createdAt": "2026-08-05T09:12:00Z"
+      },
+      {
+        "id": "alert-2",
+        "severity": "info",
+        "message": "3 tracks were skipped this week for falling outside the BPM range.",
+        "createdAt": "2026-08-06T14:30:00Z"
+      }
+    ],
+    "inst-pulse-uptown": [],
+    "inst-pulse-eastside": [
+      {
+        "id": "alert-3",
+        "severity": "critical",
+        "message": "Instance has been offline for 6 days — no active sessions since Aug 1.",
+        "createdAt": "2026-08-07T08:00:00Z"
+      }
+    ]
+  },
+  "currentTrack": {
+    "id": "trk-101",
+    "title": "Golden Hour",
+    "artist": "Solstice Parade",
+    "genre": "Pop",
+    "bpm": 118,
+    "energyScore": 72,
+    "durationSeconds": 214
+  },
+  "queue": [
+    { "position": 1, "id": "trk-102", "title": "Neon Drift", "artist": "Kilowatt Youth", "genre": "House", "bpm": 124, "energyScore": 80, "durationSeconds": 231 },
+    { "position": 2, "id": "trk-103", "title": "Overdrive", "artist": "Faultline", "genre": "Hip-Hop", "bpm": 96, "energyScore": 65, "durationSeconds": 198 },
+    { "position": 3, "id": "trk-104", "title": "Late Checkout", "artist": "Marina Low", "genre": "Pop", "bpm": 110, "energyScore": 58, "durationSeconds": 205 },
+    { "position": 4, "id": "trk-105", "title": "Runway Lights", "artist": "Solstice Parade", "genre": "Top 40", "bpm": 122, "energyScore": 77, "durationSeconds": 220 },
+    { "position": 5, "id": "trk-106", "title": "Concrete Bloom", "artist": "Halo Static", "genre": "House", "bpm": 126, "energyScore": 84, "durationSeconds": 240 },
+    { "position": 6, "id": "trk-107", "title": "Fast Forward", "artist": "Kilowatt Youth", "genre": "Hip-Hop", "bpm": 98, "energyScore": 61, "durationSeconds": 187 },
+    { "position": 7, "id": "trk-108", "title": "Afterglow", "artist": "Marina Low", "genre": "Pop", "bpm": 112, "energyScore": 55, "durationSeconds": 211 },
+    { "position": 8, "id": "trk-109", "title": "Skyline Pulse", "artist": "Faultline", "genre": "Top 40", "bpm": 120, "energyScore": 79, "durationSeconds": 226 }
+  ],
+  "genreOptions": ["House", "Techno", "Pop", "Hip-Hop", "R&B", "Indie", "Latin", "Top 40", "Deep House", "Disco"],
+  "playbackRule": {
+    "instanceId": "inst-pulse-downtown",
+    "allowedGenres": ["House", "Pop", "Hip-Hop", "Top 40"],
+    "bpmMin": 96,
+    "bpmMax": 128,
+    "energyMin": 50,
+    "energyMax": 90,
+    "geofenceRadiusMeters": 100,
+    "blacklist": [
+      { "id": "bl-1", "type": "artist", "name": "Nightshade Collective" },
+      { "id": "bl-2", "type": "track", "name": "Slow Burn", "artist": "Coral Static" },
+      { "id": "bl-3", "type": "artist", "name": "Bassline Ritual" }
+    ]
+  },
+  "votingStats": {
+    "voteTrend": [
+      { "date": "2026-07-25", "likes": 612, "dislikes": 84 },
+      { "date": "2026-07-26", "likes": 588, "dislikes": 91 },
+      { "date": "2026-07-27", "likes": 705, "dislikes": 77 },
+      { "date": "2026-07-28", "likes": 540, "dislikes": 102 },
+      { "date": "2026-07-29", "likes": 621, "dislikes": 88 },
+      { "date": "2026-07-30", "likes": 674, "dislikes": 79 },
+      { "date": "2026-07-31", "likes": 730, "dislikes": 68 },
+      { "date": "2026-08-01", "likes": 812, "dislikes": 73 },
+      { "date": "2026-08-02", "likes": 690, "dislikes": 95 },
+      { "date": "2026-08-03", "likes": 655, "dislikes": 101 },
+      { "date": "2026-08-04", "likes": 720, "dislikes": 82 },
+      { "date": "2026-08-05", "likes": 748, "dislikes": 76 },
+      { "date": "2026-08-06", "likes": 803, "dislikes": 69 },
+      { "date": "2026-08-07", "likes": 512, "dislikes": 58 }
+    ],
+    "topTracks": [
+      { "trackId": "trk-101", "title": "Golden Hour", "artist": "Solstice Parade", "likes": 412, "dislikes": 18 },
+      { "trackId": "trk-106", "title": "Concrete Bloom", "artist": "Halo Static", "likes": 389, "dislikes": 24 },
+      { "trackId": "trk-102", "title": "Neon Drift", "artist": "Kilowatt Youth", "likes": 371, "dislikes": 29 },
+      { "trackId": "trk-109", "title": "Skyline Pulse", "artist": "Faultline", "likes": 344, "dislikes": 21 },
+      { "trackId": "trk-105", "title": "Runway Lights", "artist": "Solstice Parade", "likes": 318, "dislikes": 33 }
+    ],
+    "bottomTracks": [
+      { "trackId": "trk-110", "title": "Static Hallway", "artist": "Coral Static", "likes": 42, "dislikes": 198 },
+      { "trackId": "trk-111", "title": "Gray Commute", "artist": "Nightshade Collective", "likes": 55, "dislikes": 171 },
+      { "trackId": "trk-112", "title": "Low Battery", "artist": "Faultline", "likes": 61, "dislikes": 149 },
+      { "trackId": "trk-113", "title": "Waiting Room", "artist": "Marina Low", "likes": 74, "dislikes": 132 },
+      { "trackId": "trk-114", "title": "Dead Air", "artist": "Halo Static", "likes": 88, "dislikes": 120 }
+    ],
+    "genreBreakdown": [
+      { "genre": "Pop", "likePercentage": 91, "totalVotes": 4210 },
+      { "genre": "House", "likePercentage": 87, "totalVotes": 3680 },
+      { "genre": "Top 40", "likePercentage": 84, "totalVotes": 2950 },
+      { "genre": "Hip-Hop", "likePercentage": 79, "totalVotes": 2140 },
+      { "genre": "Indie", "likePercentage": 58, "totalVotes": 610 }
+    ],
+    "sessionVolume": [
+      { "date": "2026-07-25", "sessions": 210 },
+      { "date": "2026-07-26", "sessions": 198 },
+      { "date": "2026-07-27", "sessions": 245 },
+      { "date": "2026-07-28", "sessions": 187 },
+      { "date": "2026-07-29", "sessions": 220 },
+      { "date": "2026-07-30", "sessions": 238 },
+      { "date": "2026-07-31", "sessions": 262 },
+      { "date": "2026-08-01", "sessions": 290 },
+      { "date": "2026-08-02", "sessions": 251 },
+      { "date": "2026-08-03", "sessions": 233 },
+      { "date": "2026-08-04", "sessions": 260 },
+      { "date": "2026-08-05", "sessions": 268 },
+      { "date": "2026-08-06", "sessions": 284 },
+      { "date": "2026-08-07", "sessions": 176 }
+    ]
+  },
+  "streamingConnection": {
+    "provider": "spotify",
+    "connected": true,
+    "accountEmail": "ops@pulsefitness.com",
+    "connectedCatalogs": [
+      { "id": "cat-1", "name": "Pulse Downtown — Workout Mix", "trackCount": 340 },
+      { "id": "cat-2", "name": "Top 40 Now", "trackCount": 120 }
+    ]
+  },
+  "billing": {
+    "plan": "growth",
+    "paymentStatus": "paid",
+    "nextPaymentDate": "2026-09-01",
+    "paymentMethod": { "brand": "visa", "last4": "4242", "expMonth": 11, "expYear": 2027 },
+    "invoices": [
+      { "id": "inv-pulse-08", "date": "2026-08-01", "amount": 149, "status": "paid", "plan": "growth" },
+      { "id": "inv-pulse-07", "date": "2026-07-01", "amount": 149, "status": "paid", "plan": "growth" },
+      { "id": "inv-pulse-06", "date": "2026-06-01", "amount": 149, "status": "paid", "plan": "growth" },
+      { "id": "inv-pulse-05", "date": "2026-05-01", "amount": 99, "status": "paid", "plan": "starter" },
+      { "id": "inv-pulse-04", "date": "2026-04-01", "amount": 99, "status": "paid", "plan": "starter" },
+      { "id": "inv-pulse-03", "date": "2026-03-01", "amount": 99, "status": "failed", "plan": "starter" }
+    ]
+  }
+}

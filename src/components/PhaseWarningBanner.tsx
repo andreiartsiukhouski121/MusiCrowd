@@ -21,7 +21,7 @@ export function PhaseWarningBanner() {
 
   const hasDataShape = !!productData.dataShape
   const hasDesignSystem = !!(productData.designSystem?.colors || productData.designSystem?.typography)
-  const hasShell = !!productData.shell?.spec
+  const hasShell = productData.shells.some((shell) => !!shell.spec)
   const hasDesign = hasDesignSystem || hasShell
 
   const productName = productData.overview?.name || 'default-product'

@@ -16,8 +16,8 @@ export interface ParsedSpec {
   overview: string
   userFlows: string[]
   uiRequirements: string[]
-  /** Whether screen designs for this section should be wrapped in the app shell. Defaults to true. */
-  useShell: boolean
+  /** Which shell (by id, e.g. "client-panel") this section's screen designs render inside. Null means standalone (no shell). */
+  shellId: string | null
 }
 
 export interface ScreenDesignInfo {

@@ -39,11 +39,12 @@ If design tokens exist, read them and use them for styling. If they don't exist,
 "Note: Design tokens haven't been defined yet. I'll use default styling, but for consistent branding, consider running `/design-tokens` first."
 
 **Shell:**
-- Check if `src/shell/components/AppShell.tsx` exists
+- Read the section's `product/sections/[section-id]/spec.md` Configuration block for its `shell:` value (set during `/shape-section`)
+- If it names a shell id, check that `src/shell/[shell-id]/components/AppShell.tsx` exists
 
-If shell exists, the screen design will render inside the shell in Design OS. If not, show a warning:
+If the section has a shell id and that shell's components exist, the screen design will render inside that shell in Design OS. If the section has no shell id (standalone), it renders on its own. If the section names a shell id but that shell hasn't been built yet, show a warning:
 
-"Note: An application shell hasn't been designed yet. The screen design will render standalone. Consider running `/design-shell` first to see section screen designs in the full app context."
+"Note: This section is configured to use the '[shell-id]' shell, but it hasn't been designed yet. The screen design will render standalone until you run `/design-shell` to create it."
 
 ## Step 3: Analyze Requirements
 
@@ -250,7 +251,7 @@ The preview wrapper:
 - Passes data to the component via props
 - Provides console.log handlers for callbacks (for testing interactions)
 - Is NOT exported to the user's codebase - it's only for Design OS
-- **Will render inside the shell** if one has been designed
+- **Will render inside the section's configured shell** (per its spec.md `shell:` field), if that shell has been designed
 
 ## Step 9: Create Component Index
 
@@ -282,7 +283,7 @@ Let the user know:
 
 **Important:** Restart your dev server to see the changes.
 
-[If shell exists]: The screen design will render inside your application shell, showing the full app experience.
+[If the section's configured shell exists]: The screen design will render inside the [shell name] shell, showing the full app experience.
 
 [If design tokens exist]: I've applied your color palette ([primary], [secondary], [neutral]) and typography choices.
 
@@ -306,4 +307,4 @@ If the spec indicates additional views are needed:
 - Always remind the user to restart the dev server after creating files
 - Sub-components should also be props-based for maximum portability
 - Apply design tokens when available for consistent branding
-- Screen designs render inside the shell when viewed in Design OS (if shell exists)
+- Screen designs render inside the section's configured shell when viewed in Design OS (if that shell exists); standalone otherwise

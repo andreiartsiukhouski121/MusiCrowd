@@ -3,6 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { ChevronDown, PanelTop, Square } from 'lucide-react'
 import { EmptyState } from '@/components/EmptyState'
+import { shellIdToName } from '@/lib/shell-loader'
 import type { ParsedSpec } from '@/types/section'
 
 interface SpecCardProps {
@@ -100,11 +101,11 @@ export function SpecCard({ spec, sectionTitle }: SpecCardProps) {
 
         {/* Display Configuration */}
         <div className="flex items-center gap-2 pt-2 border-t border-stone-100 dark:border-stone-800">
-          {spec.useShell ? (
+          {spec.shellId ? (
             <>
               <PanelTop className="w-4 h-4 text-stone-400 dark:text-stone-500" strokeWidth={1.5} />
               <span className="text-sm text-stone-500 dark:text-stone-400">
-                Displays inside app shell
+                Displays inside {shellIdToName(spec.shellId)} shell
               </span>
             </>
           ) : (

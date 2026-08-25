@@ -1,0 +1,248 @@
+{
+  "_meta": {
+    "models": {
+      "ClientAccount": "A venue owner's account on the platform. Can own and manage one or more venue instances (e.g. a single gym or a whole chain). Carries its own subscription plan and payment status.",
+      "Instance": "A specific venue's configured deployment of MusicCrawd (e.g. one gym location), shown here across every client for the platform-wide Instances view.",
+      "Invoice": "A single billing charge issued to a client account for a subscription period — used to build each client's payment history.",
+      "PlatformMetrics": "Aggregated, platform-wide totals shown on the Analytics overview.",
+      "ActivityLeader": "A single row in the 'top clients/instances by activity' ranking.",
+      "ActivityPoint": "One point in the platform-wide votes-over-time series."
+    },
+    "relationships": [
+      "ClientAccount has many Instance",
+      "Instance belongs to ClientAccount",
+      "ClientAccount has many Invoice",
+      "Invoice belongs to ClientAccount"
+    ]
+  },
+  "clients": [
+    {
+      "id": "client-pulse",
+      "name": "Pulse Fitness Group",
+      "contactEmail": "ops@pulsefitness.com",
+      "plan": "growth",
+      "paymentStatus": "paid",
+      "nextPaymentDate": "2026-08-01",
+      "instanceCount": 3,
+      "accountStatus": "active",
+      "createdAt": "2025-11-03",
+      "notes": ""
+    },
+    {
+      "id": "client-anchor",
+      "name": "Anchor Cafe Co.",
+      "contactEmail": "hello@anchorcafe.com",
+      "plan": "starter",
+      "paymentStatus": "paid",
+      "nextPaymentDate": "2026-08-04",
+      "instanceCount": 1,
+      "accountStatus": "active",
+      "createdAt": "2026-01-14",
+      "notes": ""
+    },
+    {
+      "id": "client-ironclad",
+      "name": "Ironclad Gyms",
+      "contactEmail": "billing@ironcladgyms.com",
+      "plan": "growth",
+      "paymentStatus": "overdue",
+      "nextPaymentDate": "2026-07-20",
+      "instanceCount": 2,
+      "accountStatus": "active",
+      "createdAt": "2025-09-22",
+      "notes": "Payment failed on the 7/20 renewal — card expired. Reached out to billing contact on 7/22, awaiting updated card details before the account is auto-suspended."
+    },
+    {
+      "id": "client-velvet",
+      "name": "Velvet Lounge",
+      "contactEmail": "manager@velvetlounge.com",
+      "plan": "starter",
+      "paymentStatus": "paid",
+      "nextPaymentDate": "2026-08-09",
+      "instanceCount": 1,
+      "accountStatus": "active",
+      "createdAt": "2026-02-27",
+      "notes": ""
+    },
+    {
+      "id": "client-summit",
+      "name": "Summit Wellness Chain",
+      "contactEmail": "it@summitwellness.com",
+      "plan": "enterprise",
+      "paymentStatus": "paid",
+      "nextPaymentDate": "2026-08-01",
+      "instanceCount": 2,
+      "accountStatus": "active",
+      "createdAt": "2025-06-10",
+      "notes": ""
+    },
+    {
+      "id": "client-brew",
+      "name": "Brew & Barbell",
+      "contactEmail": "owner@brewandbarbell.com",
+      "plan": "starter",
+      "paymentStatus": "failed",
+      "nextPaymentDate": "2026-07-05",
+      "instanceCount": 1,
+      "accountStatus": "suspended",
+      "createdAt": "2025-12-18",
+      "notes": "Suspended 2026-07-08 after two consecutive failed charges. Instance is offline until payment is resolved."
+    },
+    {
+      "id": "client-nova",
+      "name": "Nova Coworking Lounge",
+      "contactEmail": "front-desk@novacoworking.com",
+      "plan": "starter",
+      "paymentStatus": "paid",
+      "nextPaymentDate": "2026-08-19",
+      "instanceCount": 0,
+      "accountStatus": "active",
+      "createdAt": "2026-07-19",
+      "notes": ""
+    }
+  ],
+  "instances": [
+    {
+      "id": "inst-pulse-downtown",
+      "name": "Pulse Fitness — Downtown",
+      "clientId": "client-pulse",
+      "clientName": "Pulse Fitness Group",
+      "city": "Austin, TX",
+      "status": "online",
+      "activeSessions": 34,
+      "lastActiveAt": "2026-08-07T10:42:00Z"
+    },
+    {
+      "id": "inst-pulse-uptown",
+      "name": "Pulse Fitness — Uptown",
+      "clientId": "client-pulse",
+      "clientName": "Pulse Fitness Group",
+      "city": "Austin, TX",
+      "status": "online",
+      "activeSessions": 21,
+      "lastActiveAt": "2026-08-07T10:39:00Z"
+    },
+    {
+      "id": "inst-pulse-eastside",
+      "name": "Pulse Fitness — Eastside",
+      "clientId": "client-pulse",
+      "clientName": "Pulse Fitness Group",
+      "city": "Austin, TX",
+      "status": "offline",
+      "activeSessions": 0,
+      "lastActiveAt": "2026-08-06T23:10:00Z"
+    },
+    {
+      "id": "inst-anchor-main",
+      "name": "Anchor Cafe — Main St",
+      "clientId": "client-anchor",
+      "clientName": "Anchor Cafe Co.",
+      "city": "Portland, OR",
+      "status": "online",
+      "activeSessions": 9,
+      "lastActiveAt": "2026-08-07T10:20:00Z"
+    },
+    {
+      "id": "inst-ironclad-central",
+      "name": "Ironclad Gyms — Central",
+      "clientId": "client-ironclad",
+      "clientName": "Ironclad Gyms",
+      "city": "Denver, CO",
+      "status": "online",
+      "activeSessions": 17,
+      "lastActiveAt": "2026-08-07T10:31:00Z"
+    },
+    {
+      "id": "inst-ironclad-north",
+      "name": "Ironclad Gyms — North",
+      "clientId": "client-ironclad",
+      "clientName": "Ironclad Gyms",
+      "city": "Denver, CO",
+      "status": "online",
+      "activeSessions": 12,
+      "lastActiveAt": "2026-08-07T10:28:00Z"
+    },
+    {
+      "id": "inst-velvet-main",
+      "name": "Velvet Lounge",
+      "clientId": "client-velvet",
+      "clientName": "Velvet Lounge",
+      "city": "New Orleans, LA",
+      "status": "online",
+      "activeSessions": 26,
+      "lastActiveAt": "2026-08-07T10:44:00Z"
+    },
+    {
+      "id": "inst-summit-riverside",
+      "name": "Summit Wellness — Riverside",
+      "clientId": "client-summit",
+      "clientName": "Summit Wellness Chain",
+      "city": "Chicago, IL",
+      "status": "online",
+      "activeSessions": 15,
+      "lastActiveAt": "2026-08-07T10:15:00Z"
+    },
+    {
+      "id": "inst-summit-harbor",
+      "name": "Summit Wellness — Harbor",
+      "clientId": "client-summit",
+      "clientName": "Summit Wellness Chain",
+      "city": "Chicago, IL",
+      "status": "offline",
+      "activeSessions": 0,
+      "lastActiveAt": "2026-08-05T19:02:00Z"
+    },
+    {
+      "id": "inst-brew-flagship",
+      "name": "Brew & Barbell — Flagship",
+      "clientId": "client-brew",
+      "clientName": "Brew & Barbell",
+      "city": "Nashville, TN",
+      "status": "offline",
+      "activeSessions": 0,
+      "lastActiveAt": "2026-07-08T09:00:00Z"
+    }
+  ],
+  "invoices": [
+    { "id": "inv-pulse-07", "clientId": "client-pulse", "amount": 149, "date": "2026-07-01", "status": "paid", "plan": "growth" },
+    { "id": "inv-pulse-06", "clientId": "client-pulse", "amount": 149, "date": "2026-06-01", "status": "paid", "plan": "growth" },
+    { "id": "inv-anchor-07", "clientId": "client-anchor", "amount": 49, "date": "2026-07-04", "status": "paid", "plan": "starter" },
+    { "id": "inv-ironclad-07", "clientId": "client-ironclad", "amount": 149, "date": "2026-07-20", "status": "failed", "plan": "growth" },
+    { "id": "inv-ironclad-06", "clientId": "client-ironclad", "amount": 149, "date": "2026-06-20", "status": "paid", "plan": "growth" },
+    { "id": "inv-velvet-07", "clientId": "client-velvet", "amount": 49, "date": "2026-07-09", "status": "paid", "plan": "starter" },
+    { "id": "inv-summit-07", "clientId": "client-summit", "amount": 399, "date": "2026-07-01", "status": "paid", "plan": "enterprise" },
+    { "id": "inv-summit-06", "clientId": "client-summit", "amount": 399, "date": "2026-06-01", "status": "paid", "plan": "enterprise" },
+    { "id": "inv-brew-06", "clientId": "client-brew", "amount": 49, "date": "2026-06-05", "status": "failed", "plan": "starter" },
+    { "id": "inv-brew-05", "clientId": "client-brew", "amount": 49, "date": "2026-05-05", "status": "paid", "plan": "starter" }
+  ],
+  "platformMetrics": {
+    "totalClients": 7,
+    "totalInstances": 10,
+    "activeSessionsNow": 134,
+    "votesLast30Days": 28450,
+    "newClientsThisMonth": 2
+  },
+  "topByActivity": [
+    { "id": "client-pulse", "name": "Pulse Fitness Group", "type": "client", "votes30d": 9840 },
+    { "id": "client-summit", "name": "Summit Wellness Chain", "type": "client", "votes30d": 6720 },
+    { "id": "inst-velvet-main", "name": "Velvet Lounge", "type": "instance", "votes30d": 4310 },
+    { "id": "client-ironclad", "name": "Ironclad Gyms", "type": "client", "votes30d": 3980 },
+    { "id": "inst-pulse-downtown", "name": "Pulse Fitness — Downtown", "type": "instance", "votes30d": 3512 }
+  ],
+  "votesTimeseries": [
+    { "date": "2026-07-25", "votes": 1780 },
+    { "date": "2026-07-26", "votes": 1825 },
+    { "date": "2026-07-27", "votes": 2010 },
+    { "date": "2026-07-28", "votes": 1690 },
+    { "date": "2026-07-29", "votes": 1950 },
+    { "date": "2026-07-30", "votes": 2140 },
+    { "date": "2026-07-31", "votes": 2260 },
+    { "date": "2026-08-01", "votes": 2380 },
+    { "date": "2026-08-02", "votes": 2050 },
+    { "date": "2026-08-03", "votes": 1990 },
+    { "date": "2026-08-04", "votes": 2205 },
+    { "date": "2026-08-05", "votes": 2330 },
+    { "date": "2026-08-06", "votes": 2410 },
+    { "date": "2026-08-07", "votes": 1430 }
+  ]
+}

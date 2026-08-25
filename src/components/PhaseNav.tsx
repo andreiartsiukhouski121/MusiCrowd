@@ -38,7 +38,7 @@ function usePhaseStatuses(): PhaseInfo[] {
   const hasRoadmap = !!productData.roadmap
   const hasDataShape = !!productData.dataShape
   const hasDesignSystem = !!productData.designSystem
-  const hasShell = !!productData.shell
+  const hasShell = productData.shells.length > 0
 
   const sectionIds = useMemo(() => getAllSectionIds(), [])
   const sectionsWithScreenDesigns = useMemo(() => {

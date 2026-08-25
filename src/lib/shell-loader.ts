@@ -1,34 +1,52 @@
 /**
  * Shell loading and parsing utilities
+ *
+ * Design OS supports multiple named shells, one per distinct navigation/audience
+ * (e.g. a "client-panel" shell and a "platform-admin" shell). Each shell lives at:
+ * - product/shell/{shellId}/spec.md
+ * - src/shell/{shellId}/components/*.tsx
+ * - src/shell/{shellId}/ShellPreview.tsx
  */
 
 import type { ShellSpec, ShellInfo } from '@/types/product'
 import type { ComponentType, ReactNode } from 'react'
 
-// Load shell spec markdown file at build time
-const shellSpecFiles = import.meta.glob('/product/shell/*.md', {
+// Load shell spec markdown files at build time
+const shellSpecFiles = import.meta.glob('/product/shell/*/spec.md', {
   query: '?raw',
   import: 'default',
   eager: true,
 }) as Record<string, string>
 
 // Load shell components lazily
-const shellComponentModules = import.meta.glob('/src/shell/components/*.tsx') as Record<
+const shellComponentModules = import.meta.glob('/src/shell/*/components/*.tsx') as Record<
   string,
   () => Promise<{ default: ComponentType }>
 >
 
-// Load shell preview component lazily
-const shellPreviewModules = import.meta.glob('/src/shell/*.tsx') as Record<
+// Load shell preview components lazily
+const shellPreviewModules = import.meta.glob('/src/shell/*/*.tsx') as Record<
   string,
   () => Promise<{ default: ComponentType }>
 >
 
 /**
+ * Convert a kebab-case shell id into a display name.
+ * e.g. "platform-admin" -> "Platform Admin"
+ */
+export function shellIdToName(shellId: string): string {
+  return shellId
+    .split('-')
+    .filter(Boolean)
+    .map((word) => word[0].toUpperCase() + word.slice(1))
+    .join(' ')
+}
+
+/**
  * Parse shell spec.md content into ShellSpec structure
  *
  * Expected format:
- * # Application Shell Specification
+ * # Application Shell Specification: [Name]
  *
  * ## Overview
  * Description of the shell design
@@ -83,27 +101,39 @@ export function parseShellSpec(md: string): ShellSpec | null {
 }
 
 /**
- * Check if shell components exist
+ * Get all shell ids that have a spec.md and/or components
  */
-export function hasShellComponents(): boolean {
-  // Check if AppShell.tsx exists
-  const exists = '/src/shell/components/AppShell.tsx' in shellComponentModules
-  // Debug: log available shell components
-  console.log('[Shell] hasShellComponents check:', {
-    exists,
-    availableComponents: Object.keys(shellComponentModules),
-    lookingFor: '/src/shell/components/AppShell.tsx'
-  })
-  return exists
+export function listShellIds(): string[] {
+  const ids = new Set<string>()
+
+  for (const path of Object.keys(shellSpecFiles)) {
+    const match = path.match(/\/product\/shell\/([^/]+)\/spec\.md$/)
+    if (match) ids.add(match[1])
+  }
+
+  for (const path of Object.keys(shellComponentModules)) {
+    const match = path.match(/\/src\/shell\/([^/]+)\/components\//)
+    if (match) ids.add(match[1])
+  }
+
+  return Array.from(ids).sort()
+}
+
+/**
+ * Check if a shell has AppShell.tsx
+ */
+export function hasShellComponents(shellId: string): boolean {
+  return `/src/shell/${shellId}/components/AppShell.tsx` in shellComponentModules
 }
 
 /**
  * Load shell component dynamically
  */
 export function loadShellComponent(
+  shellId: string,
   componentName: string
 ): (() => Promise<{ default: ComponentType }>) | null {
-  const path = `/src/shell/components/${componentName}.tsx`
+  const path = `/src/shell/${shellId}/components/${componentName}.tsx`
   return shellComponentModules[path] || null
 }
 
@@ -112,64 +142,65 @@ export function loadShellComponent(
  * First tries to load ShellWrapper (designed for wrapping arbitrary content)
  * Falls back to AppShell if ShellWrapper doesn't exist
  */
-export function loadAppShell(): (() => Promise<{ default: ComponentType<{ children?: ReactNode }> }>) | null {
-  // First try ShellWrapper - a component specifically designed to wrap content
-  const wrapperPath = '/src/shell/components/ShellWrapper.tsx'
+export function loadAppShell(
+  shellId: string
+): (() => Promise<{ default: ComponentType<{ children?: ReactNode }> }>) | null {
+  const wrapperPath = `/src/shell/${shellId}/components/ShellWrapper.tsx`
   if (wrapperPath in shellComponentModules) {
     return shellComponentModules[wrapperPath] as (() => Promise<{ default: ComponentType<{ children?: ReactNode }> }>)
   }
-  // Fall back to AppShell
-  const path = '/src/shell/components/AppShell.tsx'
+  const path = `/src/shell/${shellId}/components/AppShell.tsx`
   return shellComponentModules[path] as (() => Promise<{ default: ComponentType<{ children?: ReactNode }> }>) || null
 }
 
 /**
  * Load shell preview wrapper dynamically
  */
-export function loadShellPreview(): (() => Promise<{ default: ComponentType }>) | null {
-  return shellPreviewModules['/src/shell/ShellPreview.tsx'] || null
+export function loadShellPreview(shellId: string): (() => Promise<{ default: ComponentType }>) | null {
+  return shellPreviewModules[`/src/shell/${shellId}/ShellPreview.tsx`] || null
 }
 
 /**
- * Load the complete shell info
+ * Load info for a single shell
  */
-export function loadShellInfo(): ShellInfo | null {
-  const specContent = shellSpecFiles['/product/shell/spec.md']
+export function loadShellInfo(shellId: string): ShellInfo | null {
+  const specContent = shellSpecFiles[`/product/shell/${shellId}/spec.md`]
   const spec = specContent ? parseShellSpec(specContent) : null
-  const hasComponents = hasShellComponents()
+  const hasComponents = hasShellComponents(shellId)
 
-  // Return null if neither spec nor components exist
   if (!spec && !hasComponents) {
     return null
   }
 
-  return { spec, hasComponents }
+  return { id: shellId, name: shellIdToName(shellId), spec, hasComponents }
 }
 
 /**
- * Check if shell has been defined (spec or components)
+ * Load info for every defined shell
+ */
+export function loadAllShellInfo(): ShellInfo[] {
+  return listShellIds()
+    .map((id) => loadShellInfo(id))
+    .filter((info): info is ShellInfo => info !== null)
+}
+
+/**
+ * Check if any shell has been defined (spec or components)
  */
 export function hasShell(): boolean {
-  return hasShellSpec() || hasShellComponents()
+  return listShellIds().length > 0
 }
 
 /**
- * Check if shell spec has been defined
+ * Get list of shell component names for a given shell
  */
-export function hasShellSpec(): boolean {
-  return '/product/shell/spec.md' in shellSpecFiles
-}
-
-/**
- * Get list of shell component names
- */
-export function getShellComponentNames(): string[] {
+export function getShellComponentNames(shellId: string): string[] {
   const names: string[] = []
+  const prefix = `/src/shell/${shellId}/components/`
   for (const path of Object.keys(shellComponentModules)) {
-    const match = path.match(/\/src\/shell\/components\/([^/]+)\.tsx$/)
-    if (match) {
-      names.push(match[1])
-    }
+    if (!path.startsWith(prefix)) continue
+    const match = path.match(/\/([^/]+)\.tsx$/)
+    if (match) names.push(match[1])
   }
   return names
 }

@@ -52,17 +52,11 @@ Ask questions one or two at a time, conversationally. Focus on user experience a
 
 ## Step 5: Ask About Shell Configuration
 
-If a shell design has been created for this project (check if `/src/shell/components/AppShell.tsx` exists), ask the user about shell usage:
+Check which shells exist for this project by looking for `product/shell/*/spec.md` (or `src/shell/*/components/AppShell.tsx`) — there may be zero, one, or several (e.g. a project with distinct audiences might have a `client-panel` shell and a `platform-admin` shell).
 
-"Should this section's screen designs be displayed **inside the app shell** (with navigation header), or should they be **standalone pages** (without the shell)?
-
-Most sections use the app shell, but some pages like public-facing views, landing pages, or embedded widgets should be standalone."
-
-Use AskUserQuestion with options:
-- "Inside app shell" - The default for most in-app sections
-- "Standalone (no shell)" - For public pages, landing pages, or embeds
-
-If no shell design exists yet, skip this question and default to using the shell.
+- **No shells exist yet:** skip this question and leave the section standalone (no shell).
+- **Exactly one shell exists:** ask the simple version — "Should this section's screen designs be displayed **inside the app shell** (with navigation header), or should they be **standalone pages** (without the shell)?" Options: "Inside app shell" (default) / "Standalone (no shell)".
+- **Multiple shells exist:** ask which one this section belongs to — "Which shell should this section's screen designs render inside?" Present each shell's name (derived from its folder, e.g. "Client Panel", "Platform Admin") as an option, plus a "Standalone (no shell)" option. A section almost always belongs to exactly one shell — e.g. a super-admin section belongs to the admin shell, a venue-owner section belongs to the client panel shell.
 
 ## Step 6: Auto-Proceed — Create Spec and Sample Data
 
@@ -91,12 +85,13 @@ Create the file at `product/sections/[section-id]/spec.md` with this exact forma
 [Add all requirements discussed]
 
 ## Configuration
-- shell: [true/false]
+- shell: [shell-id/false]
 ```
 
 **Important:**
-- Set `shell: true` if the section should display inside the app shell (this is the default)
-- Set `shell: false` if the section should display as a standalone page without the shell
+- Set `shell: [shell-id]` (e.g. `shell: client-panel`) to the id of the shell this section should display inside — the id is the shell's folder name under `product/shell/`
+- Set `shell: false` if the section should display as a standalone page without any shell
+- If only one shell exists, default to using it (`shell: [that shell's id]`) unless the user asked for a standalone page
 - The section-id is the slug version of the section title: lowercase, spaces → hyphens, and **` & ` → `-and-`** (e.g. "Composants & UI" → `composants-and-ui`). This must match exactly what the app's `slugify()` function produces.
 - Don't add features that weren't discussed. Don't leave out features that were discussed.
 

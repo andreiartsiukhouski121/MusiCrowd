@@ -89,8 +89,12 @@ function extractScreenshotName(path: string): string | null {
  * - Requirement 2
  *
  * ## Configuration (optional)
- * - shell: false (to disable app shell wrapping for this section's screen designs)
+ * - shell: client-panel (id of the shell this section's screen designs render inside)
+ * - shell: false (to render standalone, with no app shell wrapping)
  */
+function slugifyShellId(value: string): string {
+  return value.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')
+}
 export function parseSpec(md: string): ParsedSpec | null {
   if (!md || !md.trim()) return null
 
@@ -131,12 +135,15 @@ export function parseSpec(md: string): ParsedSpec | null {
       }
     }
 
-    // Extract configuration - check for shell: false
-    // Look for "shell: false" or "- shell: false" anywhere in the document
-    const shellDisabled = /(?:^|\n)\s*-?\s*shell\s*:\s*false/i.test(md)
-    const useShell = !shellDisabled
+    // Extract configuration - look for "shell: <id>" or "shell: false" anywhere in the document
+    const shellFieldMatch = md.match(/(?:^|\n)\s*-?\s*shell\s*:\s*(.+)/i)
+    const shellFieldValue = shellFieldMatch?.[1]?.trim().toLowerCase() || ''
+    const shellId =
+      shellFieldValue && !['false', 'none', 'standalone'].includes(shellFieldValue)
+        ? slugifyShellId(shellFieldValue)
+        : null
 
-    return { title, overview, userFlows, uiRequirements, useShell }
+    return { title, overview, userFlows, uiRequirements, shellId }
   } catch {
     return null
   }
@@ -228,16 +235,16 @@ export function hasSectionSpec(sectionId: string): boolean {
 }
 
 /**
- * Check if a section's screen designs should use the app shell
- * Returns true by default, false if spec contains "shell: false"
+ * Get the id of the shell a section's screen designs should render inside.
+ * Returns null if the section has no spec, no "shell:" field, or is explicitly standalone.
  */
-export function sectionUsesShell(sectionId: string): boolean {
+export function sectionShellId(sectionId: string): string | null {
   const specPath = `/product/sections/${sectionId}/spec.md`
   const specContent = specFiles[specPath]
-  if (!specContent) return true // Default to using shell if no spec
+  if (!specContent) return null
 
   const parsed = parseSpec(specContent)
-  return parsed?.useShell ?? true
+  return parsed?.shellId ?? null
 }
 
 /**

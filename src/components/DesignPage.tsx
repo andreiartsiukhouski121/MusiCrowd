@@ -66,10 +66,10 @@ function getDesignPageStepStatuses(
 export function DesignPage() {
   const productData = useMemo(() => loadProductData(), [])
   const designSystem = productData.designSystem
-  const shell = productData.shell
+  const shells = productData.shells
 
   const hasDesignSystem = !!(designSystem?.colors || designSystem?.typography)
-  const hasShell = !!shell?.spec
+  const hasShell = shells.some((shell) => !!shell.spec)
   const allStepsComplete = hasDesignSystem && hasShell
 
   const stepStatuses = getDesignPageStepStatuses(hasDesignSystem, hasShell)
@@ -162,80 +162,84 @@ export function DesignPage() {
           )}
         </StepIndicator>
 
-        {/* Step 2: Application Shell */}
+        {/* Step 2: Application Shell(s) */}
         <StepIndicator step={2} status={stepStatuses[1]} isLast={!allStepsComplete}>
-          {!shell?.spec ? (
+          {shells.length === 0 ? (
             <EmptyState type="shell" />
           ) : (
-            <Card className="border-stone-200 dark:border-stone-700 shadow-sm">
-              <CardHeader className="pb-4">
-                <CardTitle className="text-lg font-semibold text-stone-900 dark:text-stone-100">
-                  Application Shell
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                {/* Overview */}
-                {shell.spec.overview && (
-                  <p className="text-stone-600 dark:text-stone-400 leading-relaxed">
-                    {shell.spec.overview}
-                  </p>
-                )}
+            <div className="space-y-4">
+              {shells.map((shell) => (
+                <Card key={shell.id} className="border-stone-200 dark:border-stone-700 shadow-sm">
+                  <CardHeader className="pb-4">
+                    <CardTitle className="text-lg font-semibold text-stone-900 dark:text-stone-100">
+                      Application Shell: {shell.name}
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    {/* Overview */}
+                    {shell.spec?.overview && (
+                      <p className="text-stone-600 dark:text-stone-400 leading-relaxed">
+                        {shell.spec.overview}
+                      </p>
+                    )}
 
-                {/* Navigation items */}
-                {shell.spec.navigationItems.length > 0 && (
-                  <div>
-                    <h4 className="text-sm font-medium text-stone-500 dark:text-stone-400 uppercase tracking-wide mb-2">
-                      Navigation
-                    </h4>
-                    <ul className="space-y-1">
-                      {shell.spec.navigationItems.map((item, index) => {
-                        // Parse markdown-style bold: **text** → <strong>text</strong>
-                        const parts = item.split(/\*\*([^*]+)\*\*/)
-                        return (
-                          <li key={index} className="flex items-center gap-2 text-stone-700 dark:text-stone-300">
-                            <span className="w-1 h-1 rounded-full bg-stone-400 dark:bg-stone-500" />
-                            {parts.map((part, i) =>
-                              i % 2 === 1 ? (
-                                <strong key={i} className="font-semibold">{part}</strong>
-                              ) : (
-                                <span key={i}>{part}</span>
-                              )
-                            )}
-                          </li>
-                        )
-                      })}
-                    </ul>
-                  </div>
-                )}
-
-                {/* View Shell Design Link */}
-                {shell.hasComponents && (
-                  <div className="pt-2 border-t border-stone-100 dark:border-stone-800">
-                    <Link
-                      to="/shell/design"
-                      className="flex items-center justify-between gap-4 py-2 hover:text-stone-900 dark:hover:text-stone-100 transition-colors group"
-                    >
-                      <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-md bg-stone-200 dark:bg-stone-700 flex items-center justify-center">
-                          <Layout className="w-4 h-4 text-stone-600 dark:text-stone-300" strokeWidth={1.5} />
-                        </div>
-                        <span className="font-medium text-stone-700 dark:text-stone-300 group-hover:text-stone-900 dark:group-hover:text-stone-100">
-                          View Shell Design
-                        </span>
+                    {/* Navigation items */}
+                    {shell.spec && shell.spec.navigationItems.length > 0 && (
+                      <div>
+                        <h4 className="text-sm font-medium text-stone-500 dark:text-stone-400 uppercase tracking-wide mb-2">
+                          Navigation
+                        </h4>
+                        <ul className="space-y-1">
+                          {shell.spec.navigationItems.map((item, index) => {
+                            // Parse markdown-style bold: **text** → <strong>text</strong>
+                            const parts = item.split(/\*\*([^*]+)\*\*/)
+                            return (
+                              <li key={index} className="flex items-center gap-2 text-stone-700 dark:text-stone-300">
+                                <span className="w-1 h-1 rounded-full bg-stone-400 dark:bg-stone-500" />
+                                {parts.map((part, i) =>
+                                  i % 2 === 1 ? (
+                                    <strong key={i} className="font-semibold">{part}</strong>
+                                  ) : (
+                                    <span key={i}>{part}</span>
+                                  )
+                                )}
+                              </li>
+                            )
+                          })}
+                        </ul>
                       </div>
-                      <ChevronRight className="w-4 h-4 text-stone-400 dark:text-stone-500" strokeWidth={1.5} />
-                    </Link>
-                  </div>
-                )}
+                    )}
 
-                {/* Edit hint */}
-                <div className="bg-stone-100 dark:bg-stone-800 rounded-md px-4 py-2.5">
-                  <p className="text-xs text-stone-500 dark:text-stone-400">
-                    Run <code className="font-mono text-stone-700 dark:text-stone-300">/design-shell</code> to update
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
+                    {/* View Shell Design Link */}
+                    {shell.hasComponents && (
+                      <div className="pt-2 border-t border-stone-100 dark:border-stone-800">
+                        <Link
+                          to={`/shell/${shell.id}/design`}
+                          className="flex items-center justify-between gap-4 py-2 hover:text-stone-900 dark:hover:text-stone-100 transition-colors group"
+                        >
+                          <div className="flex items-center gap-3">
+                            <div className="w-8 h-8 rounded-md bg-stone-200 dark:bg-stone-700 flex items-center justify-center">
+                              <Layout className="w-4 h-4 text-stone-600 dark:text-stone-300" strokeWidth={1.5} />
+                            </div>
+                            <span className="font-medium text-stone-700 dark:text-stone-300 group-hover:text-stone-900 dark:group-hover:text-stone-100">
+                              View Shell Design
+                            </span>
+                          </div>
+                          <ChevronRight className="w-4 h-4 text-stone-400 dark:text-stone-500" strokeWidth={1.5} />
+                        </Link>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              ))}
+
+              {/* Edit hint */}
+              <div className="bg-stone-100 dark:bg-stone-800 rounded-md px-4 py-2.5">
+                <p className="text-xs text-stone-500 dark:text-stone-400">
+                  Run <code className="font-mono text-stone-700 dark:text-stone-300">/design-shell</code> to update or add a shell
+                </p>
+              </div>
+            </div>
           )}
         </StepIndicator>
 

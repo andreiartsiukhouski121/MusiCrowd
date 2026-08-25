@@ -1,0 +1,13 @@
+/* Design Tokens for MusicCrawd */
+
+:root {
+  /* Colors (Tailwind color families) */
+  --color-primary: red;
+  --color-secondary: zinc;
+  --color-neutral: stone;
+
+  /* Typography */
+  --font-heading: 'Playfair Display', serif;
+  --font-body: 'Inter', sans-serif;
+  --font-mono: 'IBM Plex Mono', monospace;
+}
