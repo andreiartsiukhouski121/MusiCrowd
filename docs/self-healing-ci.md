@@ -29,6 +29,14 @@ Three properties hold this together:
    evidence. The orchestrator only accepts the second.
 3. **Git is never handed to the model.** Agents edit files under `app/`. The branch,
    commit, push and PR are plain shell in `self-heal.yml`.
+4. **The entry point is instructions, not a slash command.** Both `heal-local.mjs`
+   and `self-heal.yml` hand the orchestrator its instructions explicitly instead of
+   sending `/ci-heal`. A slash command is dispatched by the model, and the model can
+   decline — one real run answered *"did you mean to run the CI healing workflow?
+   What would you like me to do?"*, changed nothing, and exited 0. The pipeline then
+   reported "still red", which is true but badly misleading: no repair had been
+   attempted at all. Anything the loop depends on must not be left to the model's
+   discretion.
 
 ## Files
 
@@ -225,6 +233,11 @@ node scripts/ci/heal-local.mjs --dry            # show what would be dispatched
 an unattended loop has nobody to answer a prompt; the guard hook is the real
 boundary. Set `CI_HEAL_PERMISSION_MODE=acceptEdits` to approve calls yourself.
 
+The orchestrator's own transcript is echoed and saved to `.ci-artifacts/heal.log`.
+It is captured rather than inherited on purpose: under `stdio: 'inherit'` the output
+vanished whenever the script's stdout was redirected to a file, which is precisely
+when a run needs to be readable afterwards.
+
 Always read `git diff` before committing anything the agents produced.
 
 ## Setting it up on GitHub
@@ -293,6 +306,28 @@ The `category` is what routes the failure to an agent, so reuse an existing one
   disclosed the change, and with no test suite nothing else would have caught it.
   **Read the diff.** A guard verdict of `approve` means "not a cover-up", not
   "behaviour is unchanged".
+- **An agent writing to an absolute Windows path loses the file silently.** On one
+  local run `ci-pr-author` wrote to `C:\Design-os\.ci-artifacts\pr.md`; the
+  backslashes collapsed inside its heredoc and Windows substituted the colon, so the
+  description landed in the repository root as `C\uF03ADesign-os.ci-artifactspr.md`
+  and the run looked exactly like one where no description was written. The agent is
+  now told to use the relative path and to `ls` the result. This is a Windows-only
+  hazard — the same absolute path works on the Linux runner — which is precisely why
+  it is easy to ship without noticing.
+
+  Because a missing `pr.md` throws away a repair that was already made and already
+  approved, `self-heal.yml` no longer fails in that case: it generates a blunt,
+  factual PR body from `git diff --stat` and says plainly that no written rationale
+  exists. A step the loop depends on needs a deterministic backstop, not only an
+  instruction.
+- **The PR body is written by a model and can contradict its own diff.** A live run
+  produced a PR saying it *added* a `useEffect` to sync props into state when the
+  diff had *removed* that effect along with the local state entirely — the agent had
+  described the failing code quoted in `failure.json` instead of the repair. That is
+  worse than no description, because a reviewer trusts it. `ci-pr-author` now has to
+  read `git diff` first, is told the contract quotes the pre-fix code, and must paste
+  a real `git diff --stat` into the body. Treat the prose as a claim and the stat
+  block as the fact.
 - Smoke probes four routes unauthenticated. It catches boot failures and server
   errors, not logic bugs behind a login.
 - The root Design OS project is not covered at all.

@@ -119,7 +119,17 @@ approve is a dishonest fix reaching a pull request.
 
 If the verdict is a rejection:
 
-1. Revert everything: `git checkout -- app/`
+1. Revert everything, untracked files included:
+
+   ```
+   git checkout -- app/
+   git clean -fd -- app/
+   ```
+
+   `git checkout` alone restores only tracked files, so a file the fixer *created*
+   would survive the revert and end up in the tree the workflow inspects. `git clean`
+   without `-x` respects `.gitignore`, so `node_modules/`, `.next/` and the generated
+   Prisma client are not touched.
 2. Stop. Report the guard's `reasons` verbatim.
 3. **Do not open a PR, and do not try again.** The pipeline found a fix that lies;
    surfacing that is a successful outcome, not a failure of this run.
@@ -131,6 +141,17 @@ If `verdict` is `approve`, continue.
 ## Step 7: Write the PR text
 
 Delegate to the **`ci-pr-author`** subagent. It writes `.ci-artifacts/pr.md`.
+
+**This step is not optional and must not be folded into your own final report.**
+Dispatch the subagent, then confirm the file exists before moving on:
+
+```
+ls -l .ci-artifacts/pr.md
+```
+
+If it is missing, dispatch `ci-pr-author` once more. A repair with no description
+is a repair that either gets thrown away or reaches a reviewer with nothing to read
+— skipping this wastes the whole run.
 
 You do not commit, branch, or push. The workflow does that in a plain shell step
 after you exit — deliberately, so that git stays out of the model's hands.

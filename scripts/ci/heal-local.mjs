@@ -20,6 +20,7 @@ const has = (f) => argv.includes(`--${f}`)
 const passthrough = argv.filter((a) => a === '--skip-install' || a.startsWith('--from='))
 
 const FAILURE = path.join(ARTIFACT_DIR, 'failure.json')
+const ORCHESTRATOR = path.join(REPO_ROOT, '.claude', 'commands', 'ci-heal.md')
 
 /**
  * The driver session is deliberately the cheapest model available: it only
@@ -114,18 +115,50 @@ function main() {
   }
 
   if (has('dry')) {
-    console.log('\n--dry: would run:\n  claude -p "/ci-heal" ' + CLAUDE_ARGS.join(' '))
+    console.log('\n--dry: would pipe .claude/commands/ci-heal.md into:\n  claude -p ' + CLAUDE_ARGS.join(' '))
     return process.exit(status)
   }
 
-  const claude = spawnSync('claude', ['-p', '/ci-heal', ...CLAUDE_ARGS], {
+  // The orchestrator instructions are piped in as the prompt rather than invoked
+  // as `-p /ci-heal`. A slash command is dispatched by the model, and the model
+  // can decline: one real run answered "did you mean to run the CI healing
+  // workflow? What would you like me to do?", changed nothing, and exited 0 — so
+  // the pipeline reported "still red" with no sign that no repair had even been
+  // attempted. Passing the text leaves nothing to decide.
+  const prompt = [
+    'Follow the instructions below exactly, to completion.',
+    'You are running unattended: there is no interactive user, so never ask a',
+    'question or request confirmation — act, and report at the end.',
+    '',
+    fs.readFileSync(ORCHESTRATOR, 'utf8'),
+  ].join('\n')
+
+  // Captured rather than inherited: with stdio:'inherit' behind shell:true the
+  // orchestrator's output disappears whenever this script's own stdout is
+  // redirected to a file — exactly when it is needed. A run nobody can read
+  // afterwards cannot be diagnosed.
+  const claude = spawnSync('claude', ['-p', ...CLAUDE_ARGS], {
     cwd: REPO_ROOT,
-    stdio: 'inherit',
+    input: prompt,
+    stdio: ['pipe', 'pipe', 'pipe'],
     shell: true,
+    encoding: 'utf8',
+    maxBuffer: 32 * 1024 * 1024,
     // Arms the PreToolUse guard. Without it the hook is inert, so the agents
     // would run unguarded — see scripts/ci/hooks/block-protected.mjs.
     env: { ...process.env, ...CACHE_ENV, CI_HEAL: '1' },
   })
+
+  const transcript = `${claude.stdout || ''}${claude.stderr || ''}`
+  process.stdout.write(transcript)
+  try {
+    fs.mkdirSync(ARTIFACT_DIR, { recursive: true })
+    fs.writeFileSync(path.join(ARTIFACT_DIR, 'heal.log'), transcript, 'utf8')
+    console.log('\n--- orchestrator transcript saved to .ci-artifacts/heal.log ---')
+  } catch (err) {
+    console.error(`could not save the transcript: ${err.message}`)
+  }
+
   if (claude.status !== 0) {
     console.error(`\nclaude exited with ${claude.status} — see output above.`)
   }

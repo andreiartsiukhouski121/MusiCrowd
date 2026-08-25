@@ -134,7 +134,16 @@ jobs:
           # commit, push and PR happen in the shell step below under the job's
           # own permissions. Supplying the token keeps the app optional.
           github_token: ${{ secrets.GITHUB_TOKEN }}
-          prompt: "/ci-heal"
+          # Not "/ci-heal". A slash command is dispatched by the model, and the
+          # model can decline: locally one run replied "did you mean to run the
+          # CI healing workflow? What would you like me to do?", changed
+          # nothing, and exited 0 — a heal that never started, reported as a
+          # heal that failed. Naming the file removes the choice while keeping
+          # .claude/commands/ci-heal.md the single source of truth.
+          prompt: |
+            Read .claude/commands/ci-heal.md and follow it exactly, to completion.
+            You are running unattended: there is no interactive user, so never ask
+            a question or request confirmation — act, and report at the end.
           claude_args: |
             --model haiku
             --max-turns 30
@@ -156,10 +165,32 @@ jobs:
             exit 0
           fi
 
+          # pr.md can go missing even when everything else worked: on a real run
+          # the repair was made, the guard approved it, and ci-pr-author wrote
+          # its description to a mangled absolute path, so nothing landed here.
+          # The repair is the valuable part, so fall back to a description this
+          # shell can generate from the diff itself. It is deliberately blunt
+          # about being machine-generated — no prose is better than invented
+          # prose, and the diff is still what a reviewer must read.
           if [ ! -f .ci-artifacts/pr.md ]; then
-            echo "Changes exist but ci-pr-author wrote no PR text; refusing to open a PR blind."
-            git --no-pager diff --stat -- app/
-            exit 1
+            echo "ci-pr-author wrote no PR text; generating a factual one from the diff."
+            stage="$(jq -r '.stage // "unknown"' .ci-artifacts/failure.json 2>/dev/null || echo unknown)"
+            files="$(git diff --name-only -- app/ | head -n 3 | xargs -r -n1 basename | paste -sd', ' -)"
+            {
+              printf 'Repair %s failure in %s\n\n' "$stage" "${files:-app/}"
+              printf 'Automated repair of the %s stage. No description was produced by\n' "$stage"
+              printf 'ci-pr-author, so this message was generated from the diff.\n'
+              printf '%s\n' '---8<--- PR BODY ---8<---'
+              printf '## What failed\n\n`%s` failed on `%s`.\n\n' "$stage" "$(git rev-parse --short "$HEAD_SHA")"
+              printf '## What changed\n\n'
+              printf 'No written description is available: the agent that writes it did not\n'
+              printf 'run. The diff below is the complete record of the change, and it was\n'
+              printf 'reviewed by `ci-guard` for suppression before this PR was opened.\n\n'
+              printf '## Diff\n\n```\n'
+              git --no-pager diff --stat -- app/
+              printf '```\n\n---\nOpened automatically by the self-healing pipeline. Read the diff:\n'
+              printf 'this PR has no human-written rationale and no human review.\n'
+            } > .ci-artifacts/pr.md
           fi
 
           marker='---8<--- PR BODY ---8<---'
