@@ -1,0 +1,189 @@
+name: Self-Heal
+
+# Fires when CI goes red, hands the failure to the agent team, and — if the fix
+# survives the guard — opens a PR with it.
+#
+# Git is never handed to the model. The agents only edit files under app/; the
+# branch, commit, push and PR are plain shell in this file, so a model cannot
+# push, force-push, or touch main even if it decides it wants to.
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: read
+  id-token: write
+
+concurrency:
+  # One heal per broken commit, never two racing on the same tree.
+  group: self-heal-${{ github.event.workflow_run.head_sha }}
+  cancel-in-progress: false
+
+jobs:
+  heal:
+    name: Diagnose and repair
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    # Guard 1 of 3: only failures, and never a failure on a branch this workflow
+    # itself created. Without this a bad fix would trigger another heal, which
+    # would trigger another, indefinitely.
+    if: >-
+      github.event.workflow_run.conclusion == 'failure' &&
+      !startsWith(github.event.workflow_run.head_branch, 'ci-fix/')
+
+    env:
+      # Arms the PreToolUse guard in scripts/ci/hooks/block-protected.mjs.
+      # Without this the hook is inert and the agents would run unguarded.
+      CI_HEAL: '1'
+
+      # Prompt caching is on by default; these two only pick the TTL, and the
+      # split between them is deliberate.
+      #
+      # On an API key the default TTL is 5 minutes (a Claude subscription gets
+      # 1 hour automatically — Actions authenticates with a key, so it does
+      # not). The driver session idles for the whole time a subagent works and
+      # for every re-run of run-pipeline.mjs, which is regularly longer than
+      # five minutes: its ~30k-token prefix would expire and be re-written on
+      # every turn. 1h keeps it warm across those gaps.
+      #
+      # Subagents are left at 5m on purpose. Their turns are back-to-back — the
+      # longest gap inside one is a `npm ci` or a `next build`, both under a
+      # minute — so a longer TTL would buy no extra hits while billing every
+      # cache write at the higher 1-hour rate. Set explicitly rather than left
+      # unset so that ENABLE_PROMPT_CACHING_1H in the environment cannot
+      # silently flip it.
+      CLAUDE_CODE_PROMPT_CACHE_TTL: '1h'
+      CLAUDE_CODE_SUBAGENT_PROMPT_CACHE_TTL: '5m'
+
+      GH_TOKEN: ${{ github.token }}
+      HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+      HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+      DATABASE_URL: file:./ci.db
+      AUTH_SECRET: ${{ secrets.AUTH_SECRET }}
+      NEXT_PUBLIC_APP_URL: http://localhost:3100
+      NEXT_TELEMETRY_DISABLED: '1'
+
+    steps:
+      - name: Check out the commit that failed
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 0
+
+      - name: Decide whether to heal
+        id: decide
+        run: |
+          set -euo pipefail
+          short="$(git rev-parse --short "$HEAD_SHA")"
+          branch="ci-fix/${short}"
+          echo "branch=${branch}" >> "$GITHUB_OUTPUT"
+          echo "short=${short}" >> "$GITHUB_OUTPUT"
+
+          # Guard 2 of 3: one attempt per broken commit. If the fix branch is
+          # already on the remote, a previous run already proposed something —
+          # re-running would either duplicate it or fight with it.
+          if git ls-remote --exit-code --heads origin "${branch}" >/dev/null 2>&1; then
+            echo "A fix branch already exists for ${short}; not healing again."
+            echo "proceed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "proceed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-node@v6
+        if: steps.decide.outputs.proceed == 'true'
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Download the failure contract
+        if: steps.decide.outputs.proceed == 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p .ci-artifacts
+          gh run download "${{ github.event.workflow_run.id }}" \
+            --name ci-failure --dir .ci-artifacts || {
+              echo "CI uploaded no failure contract — nothing actionable to heal."
+              exit 1
+            }
+          test -f .ci-artifacts/failure.json
+          echo "--- failure contract ---"
+          jq 'del(.logTail)' .ci-artifacts/failure.json
+
+      - name: Install dependencies
+        if: steps.decide.outputs.proceed == 'true'
+        working-directory: app
+        run: npm ci
+
+      # Guard 3 of 3: a hard spend ceiling. The driver session runs on the
+      # cheapest model; each subagent raises its own model in its frontmatter and
+      # that override wins over --model.
+      - name: Run the agent team
+        if: steps.decide.outputs.proceed == 'true'
+        uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          prompt: "/ci-heal"
+          claude_args: |
+            --model haiku
+            --max-turns 30
+            --max-budget-usd 2.00
+            --permission-mode bypassPermissions
+            --allowedTools Read,Edit,Grep,Glob,Bash,Task,Agent
+            --exclude-dynamic-system-prompt-sections
+
+      - name: Open a fix PR
+        if: steps.decide.outputs.proceed == 'true'
+        run: |
+          set -euo pipefail
+
+          # The orchestrator reverts its own work when ci-guard rejects the fix,
+          # so an empty tree here is a legitimate, successful outcome: the
+          # pipeline found a fix that lied and refused to propose it.
+          if [ -z "$(git status --porcelain -- app/)" ]; then
+            echo "No changes under app/ — either nothing was fixable or the guard rejected the fix."
+            exit 0
+          fi
+
+          if [ ! -f .ci-artifacts/pr.md ]; then
+            echo "Changes exist but ci-pr-author wrote no PR text; refusing to open a PR blind."
+            git --no-pager diff --stat -- app/
+            exit 1
+          fi
+
+          marker='---8<--- PR BODY ---8<---'
+          commit_msg="$(awk -v m="$marker" 'index($0,m){exit} {print}' .ci-artifacts/pr.md)"
+          pr_body="$(awk -v m="$marker" 'f{print} index($0,m){f=1}' .ci-artifacts/pr.md)"
+
+          if [ -z "${commit_msg// /}" ]; then
+            echo "Empty commit message from ci-pr-author; refusing to commit."
+            exit 1
+          fi
+
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git checkout -b "${{ steps.decide.outputs.branch }}"
+          git add -- app/
+          git commit -m "${commit_msg}"
+          git push origin "${{ steps.decide.outputs.branch }}"
+
+          gh pr create \
+            --base "${HEAD_BRANCH}" \
+            --head "${{ steps.decide.outputs.branch }}" \
+            --title "$(printf '%s' "${commit_msg}" | head -n 1)" \
+            --body "${pr_body}"
+
+      - name: Upload heal artifacts
+        if: always() && steps.decide.outputs.proceed == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: self-heal-${{ steps.decide.outputs.short }}
+          path: .ci-artifacts/
+          retention-days: 7
+          if-no-files-found: ignore

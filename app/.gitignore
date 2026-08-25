@@ -48,3 +48,6 @@ next-env.d.ts
 # local databases
 *.db
 *.db-journal
+
+# scratch copies from an earlier editing pass
+*.tsx.new

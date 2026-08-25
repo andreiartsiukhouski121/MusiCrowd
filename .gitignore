@@ -21,3 +21,9 @@ dist/
 # Logs
 *.log
 npm-debug.log*
+
+# CI pipeline artifacts (logs, failure contract, PR text)
+.ci-artifacts/
+
+# Playwright MCP scratch captures
+.playwright-mcp/

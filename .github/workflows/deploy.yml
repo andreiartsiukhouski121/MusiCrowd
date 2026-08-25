@@ -1,0 +1,87 @@
+name: Deploy
+
+# CD, scoped honestly to what this repository actually describes.
+#
+# There is no hosting target defined anywhere in the project, so this workflow
+# does not invent one: it produces the artifact a deploy would ship. When a real
+# target exists (a container registry, a VPS, a platform), replace the final step
+# — everything before it stays the same.
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: Build and package app/
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    # Only ship what the gate already passed, and only from main.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_branch == 'main')
+
+    env:
+      DATABASE_URL: file:./ci.db
+      AUTH_SECRET: ${{ secrets.AUTH_SECRET }}
+      NEXT_PUBLIC_APP_URL: ${{ vars.NEXT_PUBLIC_APP_URL || 'http://localhost:3100' }}
+      NEXT_TELEMETRY_DISABLED: '1'
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.ref }}
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Install
+        working-directory: app
+        run: npm ci
+
+      - name: Generate Prisma client
+        working-directory: app
+        run: npx prisma generate
+
+      - name: Build
+        working-directory: app
+        run: npm run build
+
+      - name: Collect the deployable bundle
+        run: |
+          set -euo pipefail
+          out="dist-app"
+          mkdir -p "$out"
+          cp -r app/.next          "$out/.next"
+          cp -r app/public         "$out/public" 2>/dev/null || true
+          cp -r app/prisma         "$out/prisma"
+          cp    app/package.json   "$out/package.json"
+          cp    app/package-lock.json "$out/package-lock.json"
+          cp    app/next.config.ts "$out/next.config.ts"
+          cp    app/.env.example   "$out/.env.example"
+          du -sh "$out"
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-build-${{ github.sha }}
+          path: dist-app/
+          retention-days: 14
+
+      # Replace this step with the real deploy once a target exists. Everything
+      # it needs is already in dist-app/: run `npm ci --omit=dev`,
+      # `npx prisma migrate deploy`, then `npm run start`.
+      - name: Deploy
+        run: |
+          echo "No deploy target is configured for this repository."
+          echo "The build artifact 'app-build-${{ github.sha }}' is ready to ship."

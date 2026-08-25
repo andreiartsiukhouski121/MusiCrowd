@@ -1,0 +1,72 @@
+name: CI
+
+# The deterministic gate. No AI runs here — this workflow only decides whether
+# app/ is green, and hands a machine-readable failure contract to self-heal.yml.
+#
+# Note: the two `paths` lists are duplicated on purpose. GitHub Actions does not
+# support YAML anchors, so they must be kept in sync by hand.
+
+on:
+  push:
+    branches:
+      - main
+      - 'ci-fix/**'
+    paths:
+      - 'app/**'
+      - 'scripts/ci/**'
+      - '.nvmrc'
+      - '.github/workflows/ci.yml'
+  pull_request:
+    paths:
+      - 'app/**'
+      - 'scripts/ci/**'
+      - '.nvmrc'
+      - '.github/workflows/ci.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    name: app (Next.js 16 + Prisma)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    env:
+      # A dedicated database. prisma/seed.ts truncates every table, so the
+      # pipeline must never be pointed at a real one.
+      DATABASE_URL: file:./ci.db
+      # Optional: run-pipeline.mjs falls back to a CI-only value when unset,
+      # because nothing here signs a session a real user will hold.
+      AUTH_SECRET: ${{ secrets.AUTH_SECRET }}
+      NEXT_PUBLIC_APP_URL: http://localhost:3100
+      NEXT_TELEMETRY_DISABLED: '1'
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      # Stage order lives in scripts/ci/stages.mjs, not here. This workflow
+      # deliberately knows nothing about what a stage is, so the YAML and the
+      # local runner can never drift apart.
+      - name: Run pipeline
+        run: node scripts/ci/run-pipeline.mjs
+
+      - name: Upload failure contract
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-failure
+          path: .ci-artifacts/
+          retention-days: 7
+          if-no-files-found: warn
