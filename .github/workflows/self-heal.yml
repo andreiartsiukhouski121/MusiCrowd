@@ -128,6 +128,12 @@ jobs:
         uses: anthropics/claude-code-action@v1
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          # Without an explicit token the action tries to mint one from the
+          # Claude GitHub App and dies with 401 if it is not installed. Nothing
+          # here needs that app: the model never touches git, and the branch,
+          # commit, push and PR happen in the shell step below under the job's
+          # own permissions. Supplying the token keeps the app optional.
+          github_token: ${{ secrets.GITHUB_TOKEN }}
           prompt: "/ci-heal"
           claude_args: |
             --model haiku

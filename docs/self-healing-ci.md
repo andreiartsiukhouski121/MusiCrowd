@@ -235,8 +235,19 @@ The repository currently has no remote, so none of the workflows can run yet.
    and CI cannot see what git does not track. Commit `app/.gitignore` first so that
    `.next/` (hundreds of MB), `node_modules`, `generated/` and `*.db` are excluded.
 2. Add repository secrets:
-   - `ANTHROPIC_API_KEY` — required by `self-heal.yml`
+   - credentials for `self-heal.yml` — **one** of:
+     - `ANTHROPIC_API_KEY`, an API key billed per token, or
+     - `CLAUDE_CODE_OAUTH_TOKEN` from `claude setup-token`, which bills against a
+       Claude subscription instead. Pass it to the action as
+       `claude_code_oauth_token` in place of `anthropic_api_key`.
    - `AUTH_SECRET` — optional; the pipeline falls back to a CI-only value
+
+   The **Claude GitHub App is not required** here. The action mints a token from
+   it when none is given and fails with `401 … not installed` if it is absent,
+   so the workflow passes `github_token: ${{ secrets.GITHUB_TOKEN }}`
+   explicitly. Nothing in this design needs the app: the model never touches
+   git, and the branch, commit, push and PR run in a plain shell step under the
+   job's own permissions.
 3. Settings → Actions → General → enable **Allow GitHub Actions to create and approve
    pull requests**, or `self-heal.yml` cannot open its PR.
 4. `app/.env` holds a real `AUTH_SECRET` in plaintext on disk. It is gitignored, but
