@@ -45,6 +45,13 @@ Three properties hold this together:
 | `.claude/commands/ci-heal.md` | The orchestrator |
 | `.github/workflows/{ci,self-heal,deploy}.yml` | The three workflows |
 
+Every `actions/upload-artifact` step in these workflows sets
+`include-hidden-files: true`, and that is not decoration. Both paths the
+pipeline uploads are dotted — `.ci-artifacts/` and `dist-app/.next/` — and the
+action skips hidden paths by default *while still reporting success*. The first
+Deploy run in this repository uploaded 13 files and 89 KB of a 70 MB bundle and
+went green. Do not remove the flag.
+
 ## Stages
 
 ```

@@ -68,5 +68,7 @@ jobs:
         with:
           name: ci-failure
           path: .ci-artifacts/
+          # .ci-artifacts/ is a dotted path; do not let the default skip it.
+          include-hidden-files: true
           retention-days: 7
           if-no-files-found: warn

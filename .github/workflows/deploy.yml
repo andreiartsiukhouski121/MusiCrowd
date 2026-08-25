@@ -71,11 +71,25 @@ jobs:
           cp    app/.env.example   "$out/.env.example"
           du -sh "$out"
 
+          # A bundle without .next/ is not a deployable bundle. Assert it here
+          # rather than discovering it when someone tries to ship the artifact:
+          # the first run of this workflow uploaded 89 KB of a 70 MB directory
+          # and still reported success.
+          test -d "$out/.next" || { echo "::error::dist-app/.next is missing"; exit 1; }
+          size_mb=$(du -sm "$out" | cut -f1)
+          if [ "$size_mb" -lt 10 ]; then
+            echo "::error::dist-app is only ${size_mb} MB — the build output did not make it in"
+            exit 1
+          fi
+
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
           name: app-build-${{ github.sha }}
           path: dist-app/
+          # .next/ is a dotted directory and upload-artifact skips hidden paths
+          # by default — without this the artifact ships without the build.
+          include-hidden-files: true
           retention-days: 14
 
       # Replace this step with the real deploy once a target exists. Everything
