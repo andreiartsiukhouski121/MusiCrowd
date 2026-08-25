@@ -1,0 +1,315 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+// ---------------------------------------------------------------------------
+// Auth
+// ---------------------------------------------------------------------------
+
+enum Role {
+  ADMIN
+  CLIENT
+}
+
+model User {
+  id              String        @id @default(cuid())
+  email           String        @unique
+  passwordHash    String
+  name            String
+  role            Role
+  clientAccountId String?
+  clientAccount   ClientAccount? @relation(fields: [clientAccountId], references: [id])
+  createdAt       DateTime      @default(now())
+}
+
+// ---------------------------------------------------------------------------
+// Platform Admin
+// ---------------------------------------------------------------------------
+
+enum SubscriptionPlan {
+  STARTER
+  GROWTH
+  ENTERPRISE
+}
+
+enum PaymentStatus {
+  PAID
+  OVERDUE
+  FAILED
+}
+
+enum AccountStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum InvoiceStatus {
+  PAID
+  FAILED
+}
+
+model ClientAccount {
+  id              String            @id @default(cuid())
+  name            String
+  contactEmail    String
+  plan            SubscriptionPlan  @default(STARTER)
+  paymentStatus   PaymentStatus     @default(PAID)
+  nextPaymentDate DateTime
+  accountStatus   AccountStatus     @default(ACTIVE)
+  notes           String            @default("")
+  createdAt       DateTime          @default(now())
+
+  users         User[]
+  instances     Instance[]
+  invoices      Invoice[]
+  paymentMethod PaymentMethod?
+}
+
+model Invoice {
+  id       String        @id @default(cuid())
+  clientId String
+  client   ClientAccount @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  date     DateTime
+  amount   Int
+  status   InvoiceStatus
+  plan     SubscriptionPlan
+}
+
+model PaymentMethod {
+  id       String        @id @default(cuid())
+  clientId String        @unique
+  client   ClientAccount @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  brand    String
+  last4    String
+  expMonth Int
+  expYear  Int
+}
+
+model PlatformSettings {
+  id                          Int    @id @default(1)
+  defaultGeofenceRadiusMeters Int    @default(100)
+  defaultSessionDurationHours Int    @default(4)
+  adminName                   String @default("Demo Admin")
+}
+
+// ---------------------------------------------------------------------------
+// Instance (venue) + Playback Rules
+// ---------------------------------------------------------------------------
+
+enum EngineStatus {
+  ACTIVE
+  IDLE
+  OFFLINE
+}
+
+model Instance {
+  id                   String       @id @default(cuid())
+  name                 String
+  city                 String
+  clientId             String
+  client               ClientAccount @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  lat                  Float
+  lng                  Float
+  geofenceRadiusMeters Int          @default(100)
+  shareableSlug        String       @unique
+  engineStatus         EngineStatus @default(ACTIVE)
+  currentTrackId       String?
+  createdAt            DateTime     @default(now())
+
+  allowedGenres String @default("[]") // JSON string array
+  bpmMin        Int    @default(90)
+  bpmMax        Int    @default(140)
+  energyMin     Int    @default(0)
+  energyMax     Int    @default(100)
+
+  blacklist         BlacklistEntry[]
+  queueEntries      QueueEntry[]
+  catalogSync       CatalogSync?
+  sessions          Session[]
+  votes             Vote[]
+  alerts            Alert[]
+  trackStats        TrackStat[]
+  voteTrendPoints   VoteTrendPoint[]
+  sessionVolumePoints SessionVolumePoint[]
+  connectedCatalogs ConnectedCatalog[]
+}
+
+enum BlacklistEntryType {
+  TRACK
+  ARTIST
+}
+
+model BlacklistEntry {
+  id         String             @id @default(cuid())
+  instanceId String
+  instance   Instance           @relation(fields: [instanceId], references: [id], onDelete: Cascade)
+  type       BlacklistEntryType
+  name       String
+  artist     String?
+}
+
+enum AlertSeverity {
+  INFO
+  WARNING
+  CRITICAL
+}
+
+model Alert {
+  id         String        @id @default(cuid())
+  instanceId String
+  instance   Instance      @relation(fields: [instanceId], references: [id], onDelete: Cascade)
+  severity   AlertSeverity
+  message    String
+  createdAt  DateTime      @default(now())
+  dismissed  Boolean       @default(false)
+}
+
+// ---------------------------------------------------------------------------
+// Streaming catalog + tracks + queue
+// ---------------------------------------------------------------------------
+
+enum StreamingProvider {
+  SPOTIFY
+  YOUTUBE_MUSIC
+}
+
+enum CatalogSyncStatus {
+  SYNCED
+  SYNCING
+  ERROR
+}
+
+model CatalogSync {
+  id            String            @id @default(cuid())
+  instanceId    String            @unique
+  instance      Instance          @relation(fields: [instanceId], references: [id], onDelete: Cascade)
+  provider      StreamingProvider @default(SPOTIFY)
+  status        CatalogSyncStatus @default(SYNCED)
+  lastSyncedAt  DateTime          @default(now())
+  trackCount    Int               @default(0)
+  errorMessage  String?
+  connected     Boolean           @default(true)
+  accountEmail  String?
+}
+
+model Track {
+  id              String @id @default(cuid())
+  title           String
+  artist          String
+  genre           String
+  bpm             Int
+  energyScore     Int
+  durationSeconds Int    @default(210)
+  albumArtUrl     String @default("")
+
+  queueEntries QueueEntry[]
+  votes        Vote[]
+  trackStats   TrackStat[]
+}
+
+/// Rolling 3-month like/dislike tally for one track at one instance.
+/// This is the source of truth for live vote counts, and for the
+/// Voting Stats top/bottom-tracks rankings and genre breakdown.
+model TrackStat {
+  id         String   @id @default(cuid())
+  instanceId String
+  instance   Instance @relation(fields: [instanceId], references: [id], onDelete: Cascade)
+  trackId    String
+  track      Track    @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  likes      Int      @default(0)
+  dislikes   Int      @default(0)
+
+  @@unique([instanceId, trackId])
+}
+
+/// Daily like/dislike totals for an instance, used for the Voting Stats vote-trend chart.
+model VoteTrendPoint {
+  id         String   @id @default(cuid())
+  instanceId String
+  instance   Instance @relation(fields: [instanceId], references: [id], onDelete: Cascade)
+  date       DateTime
+  likes      Int
+  dislikes   Int
+
+  @@unique([instanceId, date])
+}
+
+/// Daily session-count totals for an instance, used for the Voting Stats session-volume chart.
+model SessionVolumePoint {
+  id         String   @id @default(cuid())
+  instanceId String
+  instance   Instance @relation(fields: [instanceId], references: [id], onDelete: Cascade)
+  date       DateTime
+  sessions   Int
+
+  @@unique([instanceId, date])
+}
+
+/// A streaming playlist/catalog connected to an instance, feeding its recommendation engine.
+model ConnectedCatalog {
+  id         String   @id @default(cuid())
+  instanceId String
+  instance   Instance @relation(fields: [instanceId], references: [id], onDelete: Cascade)
+  name       String
+  trackCount Int
+}
+
+model QueueEntry {
+  id         String   @id @default(cuid())
+  instanceId String
+  instance   Instance @relation(fields: [instanceId], references: [id], onDelete: Cascade)
+  trackId    String
+  track      Track    @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  position   Int
+  isCurrent  Boolean  @default(false)
+
+  score         Int @default(0)
+  voteScore     Int @default(0)
+  historyScore  Int @default(0)
+  ruleFitScore  Int @default(0)
+}
+
+// ---------------------------------------------------------------------------
+// Voting App (anonymous sessions + votes)
+// ---------------------------------------------------------------------------
+
+enum SessionStatus {
+  ACTIVE
+  EXPIRED
+}
+
+model Session {
+  id          String        @id @default(cuid())
+  instanceId  String
+  instance    Instance      @relation(fields: [instanceId], references: [id], onDelete: Cascade)
+  cookieToken String        @unique
+  status      SessionStatus @default(ACTIVE)
+  joinedAt    DateTime      @default(now())
+  expiresAt   DateTime
+
+  votes Vote[]
+}
+
+enum VoteChoice {
+  LIKE
+  DISLIKE
+}
+
+model Vote {
+  id         String     @id @default(cuid())
+  sessionId  String
+  session    Session    @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  instanceId String
+  instance   Instance   @relation(fields: [instanceId], references: [id], onDelete: Cascade)
+  trackId    String
+  track      Track      @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  choice     VoteChoice
+  createdAt  DateTime   @default(now())
+
+  @@unique([sessionId, trackId])
+}
