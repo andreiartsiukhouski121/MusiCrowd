@@ -123,6 +123,13 @@ the whole run stays on Haiku and the gap approaches 5×. An escalation to
 
 Above all of it sits `--max-budget-usd 2.00`, a hard ceiling per run.
 
+**Measured, not estimated:** the first full repair on GitHub — a
+`react-hooks/set-state-in-effect` violation, triaged, repaired, audited, described
+and turned into a PR — cost **$0.311** over 11 turns and 4m21s of wall clock. The
+run touched `claude-haiku-4-5` and `claude-sonnet-5` only; Opus never loaded, which
+is the cost design working as intended rather than luck. Treat the table above as
+the shape and this figure as the scale.
+
 Prices used (Haiku 4.5 $1/$5 per MTok, Sonnet 5 $3/$15, Opus 5 $5/$25) were current
 when this was written; re-check before quoting them.
 
@@ -271,6 +278,24 @@ The repository currently has no remote, so none of the workflows can run yet.
    pull requests**, or `self-heal.yml` cannot open its PR.
 4. `app/.env` holds a real `AUTH_SECRET` in plaintext on disk. It is gitignored, but
    rotate it and keep the new value only in GitHub Secrets.
+
+## The fix PR needs one click before CI runs on it
+
+The PR is opened by `github-actions[bot]`, and GitHub does not let events created
+with `GITHUB_TOKEN` start workflow runs on their own — its own recursion guard. The
+run is registered against the `ci-fix/**` branch and sits at **`action_required`**
+with a zero-second duration until someone approves it, in the Checks tab or with:
+
+```bash
+gh api -X POST repos/<owner>/<repo>/actions/runs/<run_id>/approve
+```
+
+This is not a misconfiguration and it is not worth engineering around. Pushing with
+a personal access token instead would make the run start by itself, at the price of
+adding a long-lived credential with your identity behind it — a poor trade for
+skipping one click on a PR a human has to read anyway. Just know that **an unapproved
+`ci-fix` PR is an unverified one**: the green tick you are waiting for will not
+appear until you ask for it.
 
 ## Turning it off
 
