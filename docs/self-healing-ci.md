@@ -251,8 +251,14 @@ The repository currently has no remote, so none of the workflows can run yet.
    - credentials for `self-heal.yml` — **one** of:
      - `ANTHROPIC_API_KEY`, an API key billed per token, or
      - `CLAUDE_CODE_OAUTH_TOKEN` from `claude setup-token`, which bills against a
-       Claude subscription instead. Pass it to the action as
-       `claude_code_oauth_token` in place of `anthropic_api_key`.
+       Claude subscription instead.
+
+     `self-heal.yml` passes both inputs, so adding either secret is enough — the
+     unset one is ignored and no edit to the workflow is needed. `claude
+     setup-token` is interactive: it opens a browser, and it needs a Claude
+     subscription rather than API credits. The token it prints is a credential
+     with your subscription behind it; paste it straight into
+     `gh secret set CLAUDE_CODE_OAUTH_TOKEN` and do not commit it anywhere.
    - `AUTH_SECRET` — optional; the pipeline falls back to a CI-only value
 
    The **Claude GitHub App is not required** here. The action mints a token from
