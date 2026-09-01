@@ -1,7 +1,5 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-
 interface DualRangeSliderProps {
   label: string
   min: number
@@ -17,21 +15,11 @@ const THUMB_CLASSES =
   '[&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-zinc-900 [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:shadow-sm [&::-webkit-slider-runnable-track]:bg-transparent [&::-moz-range-thumb]:pointer-events-auto [&::-moz-range-thumb]:h-4 [&::-moz-range-thumb]:w-4 [&::-moz-range-thumb]:appearance-none [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-zinc-900 [&::-moz-range-thumb]:bg-white [&::-moz-range-thumb]:shadow-sm [&::-moz-range-track]:bg-transparent'
 
 export function DualRangeSlider({ label, min, max, step = 1, valueMin, valueMax, unit = '', onChange }: DualRangeSliderProps) {
-  const [localMin, setLocalMin] = useState(valueMin)
-  const [localMax, setLocalMax] = useState(valueMax)
-
-  useEffect(() => {
-    setLocalMin(valueMin)
-    setLocalMax(valueMax)
-  }, [valueMin, valueMax])
-
   const range = max - min
-  const minPercent = ((localMin - min) / range) * 100
-  const maxPercent = ((localMax - min) / range) * 100
+  const minPercent = ((valueMin - min) / range) * 100
+  const maxPercent = ((valueMax - min) / range) * 100
 
   const commit = (nextMin: number, nextMax: number) => {
-    setLocalMin(nextMin)
-    setLocalMax(nextMax)
     onChange?.(nextMin, nextMax)
   }
 
@@ -40,7 +28,7 @@ export function DualRangeSlider({ label, min, max, step = 1, valueMin, valueMax,
       <div className="mb-3 flex items-center justify-between">
         <span className="text-sm font-medium text-zinc-900 dark:text-zinc-100">{label}</span>
         <span className="text-sm text-stone-600 dark:text-stone-300" style={{ fontFamily: 'IBM Plex Mono, monospace' }}>
-          {localMin}{unit} – {localMax}{unit}
+          {valueMin}{unit} – {valueMax}{unit}
         </span>
       </div>
 
@@ -55,8 +43,8 @@ export function DualRangeSlider({ label, min, max, step = 1, valueMin, valueMax,
           min={min}
           max={max}
           step={step}
-          value={localMin}
-          onChange={(e) => commit(Math.min(Number(e.target.value), localMax - step), localMax)}
+          value={valueMin}
+          onChange={(e) => commit(Math.min(Number(e.target.value), valueMax - step), valueMax)}
           aria-label={`${label} minimum`}
           className={`pointer-events-none absolute inset-0 w-full cursor-pointer appearance-none bg-transparent ${THUMB_CLASSES}`}
           style={{ zIndex: minPercent > 50 ? 3 : 1 }}
@@ -66,8 +54,8 @@ export function DualRangeSlider({ label, min, max, step = 1, valueMin, valueMax,
           min={min}
           max={max}
           step={step}
-          value={localMax}
-          onChange={(e) => commit(localMin, Math.max(Number(e.target.value), localMin + step))}
+          value={valueMax}
+          onChange={(e) => commit(valueMin, Math.max(Number(e.target.value), valueMin + step))}
           aria-label={`${label} maximum`}
           className={`pointer-events-none absolute inset-0 w-full cursor-pointer appearance-none bg-transparent ${THUMB_CLASSES}`}
           style={{ zIndex: minPercent > 50 ? 1 : 3 }}
