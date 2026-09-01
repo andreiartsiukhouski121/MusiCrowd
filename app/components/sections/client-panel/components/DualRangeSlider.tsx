@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 interface DualRangeSliderProps {
   label: string
@@ -19,6 +19,11 @@ const THUMB_CLASSES =
 export function DualRangeSlider({ label, min, max, step = 1, valueMin, valueMax, unit = '', onChange }: DualRangeSliderProps) {
   const [localMin, setLocalMin] = useState(valueMin)
   const [localMax, setLocalMax] = useState(valueMax)
+
+  useEffect(() => {
+    setLocalMin(valueMin)
+    setLocalMax(valueMax)
+  }, [valueMin, valueMax])
 
   const range = max - min
   const minPercent = ((localMin - min) / range) * 100
